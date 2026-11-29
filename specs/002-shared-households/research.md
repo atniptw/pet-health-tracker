@@ -86,6 +86,7 @@ Decisions for `plan.md`. The stack is fixed (Flutter + Firebase, the existing pr
   - `firestore.rules` is tested in `firestore-tests/rules.test.js` on the emulator, with an allow test and a deny test for every path and action in `contracts/firestore.md` (constitution IV).
   - The calls that only work on a real phone (the Google and Apple sign-in sheets, the camera) are passed into the app from `lib/main.dart` as functions, as the clock is in spec 001, so the rest of `lib/` keeps 100% coverage.
   - The Android integration smoke test stays signed out.
+  - These packages need `firebase_core` 5.x, so `firebase_core` goes to 5.x and `firebase_crashlytics` to 6.x with them (user's decision while building T001).
 - **Rationale**: `fake_cloud_firestore` gives real query and listener behavior without the platform channel, but doesn't apply rules, so the rules get their own emulator tests. Google's and Apple's sign-in sheets can't run unattended in CI.
 
 ## 15. Platform setup
