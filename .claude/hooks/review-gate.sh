@@ -29,6 +29,28 @@ fi
 # Keeps each quoted argument one word, so user.name="A B" stays one value.
 join_quoted() { perl -0pe 's/("(?:[^"\\]|\\.)*"|\x27[^\x27]*\x27)/(my $q = $1) =~ s{\s}{_}g; $q/ge'; }
 
+# Drops the body of each heredoc fed to python, perl, node or ruby, which read
+# it as input rather than run it as commands. The body stays when the heredoc
+# is fed to anything else, when the line it starts on has a (, a backtick, a |
+# or a >, since its output may then be run, when its end line is indented with
+# tabs but it starts with << rather than <<-, and when it has no end line.
+# It runs before drop_messages, whose quoted messages could otherwise reach
+# past a heredoc's end line.
+drop_heredocs() {
+  perl -0pe '
+    s{^([^\n]*?)<<(-?)[ \t]*(["\x27]?)(\w+)\3([^\n]*)\n(.*?)^(\t*)\4(?:\n|\z)}{
+      my ($before, $dash, $q, $end, $rest, $whole) = ($1, $2, $3, $4, $5, $&);
+      my $tabs = $7;
+      my $segment = (split /&&|\|\||[;&|]/, $before, -1)[-1];
+      my ($program) = grep { !/^\w+=/ } split " ", $segment;
+      $program = (split m{/}, $program // "")[-1] // "";
+      my $input = $program =~ /^(?:python[\d.]*|perl|node|ruby)$/;
+      my $run = "$before$rest" =~ /[(`|>]/;
+      ($input && !$run && ($dash || $tabs eq "")) ? "$before<<$dash$q$end$q$rest\n" : $whole;
+    }gmse;
+  '
+}
+
 # The command is read twice: with quotes dropped, which finds a commit inside
 # bash -c "...", and with each quoted argument kept whole, which finds one
 # after an option value with a space in it. Either reading counts.
@@ -36,8 +58,8 @@ join_quoted() { perl -0pe 's/("(?:[^"\\]|\\.)*"|\x27[^\x27]*\x27)/(my $q = $1) =
 helpers="$(dirname "$0")/command-text.sh"
 # shellcheck source=command-text.sh
 if ! [ -r "$helpers" ] || ! . "$helpers" ||
-  ! plain=$(printf '%s' "$command" | drop_messages | unquote) ||
-  ! joined=$(printf '%s' "$command" | drop_messages | join_quoted | unquote); then
+  ! plain=$(printf '%s' "$command" | drop_heredocs | drop_messages | unquote) ||
+  ! joined=$(printf '%s' "$command" | drop_heredocs | drop_messages | join_quoted | unquote); then
   case "$command" in *commit*) deny "the command couldn't be read, so it may be a commit." ;; esac
   exit 0
 fi
