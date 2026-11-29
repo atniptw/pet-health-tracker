@@ -108,6 +108,9 @@ The SQLite pets, events and custom types are deleted once they have been moved i
 ## Dart types
 
 In `lib/domain/`, pure Dart like 001's:
-- `Person` (`uid`, `displayName`), `Household` (`id`, `name`, `ownerId`), `Membership` (`uid`, `role`), `Role` (`owner`, `admin`, `member`) with what each level may do (FR-009), and `Invite` (`token`, `householdId`, `expiresAt`, `status`).
+- `Person` (`uid`, `displayName`), `Household` (`id`, `name`, `ownerId`), `Membership` (`uid`, `role`), `Member` (`uid`, `displayName`, `role`: a membership with its name, for the members list, FR-011), `Role` (`owner`, `admin`, `member`) with what each level may do (FR-009), and `Invite` (`token`, `householdId`, `expiresAt`, `status`).
 - `MedicalEvent` gains `loggedBy`, `editedBy` and `editedAt`, null for events stored on the phone.
 - `customTypeId(matchKey)` (research §5) and `InviteCode` parsing and writing of `pht-join:` codes.
+
+In `lib/data/repositories.dart`, beside `SignedIn` and the errors (`contracts/repositories.md`):
+- `SamePetQuestion` (`phonePetId`, `phonePetName`, `householdPetId`, `householdPetName`): one of the phone's pets with the same name as a household pet, asked about when bringing records (Clarifications 2026-11-29).

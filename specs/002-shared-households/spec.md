@@ -134,17 +134,17 @@ A person who no longer wants to use the app deletes their account.
 
 ### Edge Cases
 
-- Two members edit the same event at nearly the same time: the last change saved wins, and nobody's phone shows a different version once both are online.
-- A member is removed while their phone is offline with unsent events: those events are not added to the household once the phone comes back online, and the person is told they no longer belong to it.
-- A member archives a pet: it is archived for everyone in the household.
-- A member removes one of the household's own event types from the list: it is removed for everyone, and past events keep it.
-- Someone signs in on a second phone: they see the same households, pets and events as on their first.
-- Someone who already has an account signs in on a phone holding pets and events logged there while signed out: they choose one of their households, or a new household of their own, to bring them into, and same-named pets are matched or kept separate as when joining.
-- A person belongs to two households: each one's pets, events and event types are shown only while that household is the one they are in.
-- A person leaves or is removed from their only household: they are asked to create a new household or join one.
-- A person is invited to a household while already in one: they join it as well, and keep their existing household.
-- A member signs out: the household's pets and events are no longer shown on that phone.
-- A member signs out while their phone holds events or changes not yet sent to the household: they are told how many would be lost, and sign out only if they confirm.
+- **EC-01**: Two members edit the same event at nearly the same time: the last change saved wins, and nobody's phone shows a different version once both are online.
+- **EC-02**: A member is removed while their phone is offline with unsent events: those events are not added to the household once the phone comes back online, and the person is told they no longer belong to it.
+- **EC-03**: A member archives a pet: it is archived for everyone in the household.
+- **EC-04**: A member removes one of the household's own event types from the list: it is removed for everyone, and past events keep it.
+- **EC-05**: Someone signs in on a second phone: they see the same households, pets and events as on their first.
+- **EC-06**: Someone who already has an account signs in on a phone holding pets and events logged there while signed out: they choose one of their households, or a new household of their own, to bring them into, and same-named pets are matched or kept separate as when joining.
+- **EC-07**: A person belongs to two households: each one's pets, events and event types are shown only while that household is the one they are in.
+- **EC-08**: A person leaves or is removed from their only household: they are asked to create a new household or join one.
+- **EC-09**: A person is invited to a household while already in one: they join it as well, and keep their existing household.
+- **EC-10**: A member signs out: the household's pets and events are no longer shown on that phone.
+- **EC-11**: A member signs out while their phone holds events or changes not yet sent to the household: they are told how many would be lost, and sign out only if they confirm.
 
 ## Requirements *(mandatory)*
 
