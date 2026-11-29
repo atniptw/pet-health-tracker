@@ -53,7 +53,7 @@ The rebuild is specified in `specs/001-medical-event-log`, `specs/002-shared-hou
 git config core.hooksPath .githooks      # once per clone: run checks before every push
 flutter pub get                          # install dependencies
 flutter run                              # run on a connected device/emulator
-./scripts/check.sh                       # everything CI checks: format, analyze, tests (through scripts/test.sh), fails-without-fix tests, spec coverage, spec status, size limits, comment phrases, tests changed with lib/, coverage, hook tests, reviewer-mapping tests, review-gate tests, git hook tests, rules tests
+./scripts/check.sh                       # everything CI checks: format, analyze, tests (through scripts/test.sh), fails-without-fix tests, spec coverage, spec status, size limits, comment phrases, tests changed with lib/, coverage, hook tests, reviewer-mapping tests, review-gate tests, git hook tests, rules tests; its last line says it passed or names the step that failed
 ./scripts/test.sh                        # run all tests in test/, in the America/Chicago time zone, printing only failures; use it instead of flutter test for test/
 ./scripts/test.sh test/app_test.dart     # run a single test file
 ./scripts/test.sh --plain-name "<test name>"  # run a single test by name
@@ -65,7 +65,7 @@ dart tool/size_check.dart                # size limits for lib/ (300 lines a fil
 ./scripts/comment-check.sh               # comments with wording like "for now" or "v2" (allowed uses in scripts/comment-allowlist.txt)
 ./scripts/tests-changed.sh [<from> <to>]  # commits that change lib/ without tests, unless a refactor (default: not yet on origin/main)
 ./scripts/required-reviewers.sh [<from> <to>]  # reviewer agents a diff needs (default: the staged change); --hashes for the commit gate
-./scripts/test-<name>.sh                 # tests for scripts/<name>.sh (test-test-sh.sh for test.sh); test-hooks.sh and test-review-gate.sh test .claude/hooks, test-githooks.sh tests .githooks
+./scripts/test-<name>.sh                 # tests for scripts/<name>.sh (test-test-sh.sh for test.sh, test-check-sh.sh for check.sh); test-hooks.sh and test-review-gate.sh test .claude/hooks, test-githooks.sh tests .githooks
 specify check                            # Spec Kit CLI, installed with uv tool install specify-cli --from git+https://github.com/github/spec-kit.git; its skills are /speckit-*
 flutter test integration_test            # smoke test on a running device
 ```
