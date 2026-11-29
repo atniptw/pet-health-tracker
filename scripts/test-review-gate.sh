@@ -195,6 +195,79 @@ blocks 'a quoted git option value with a space' 'git -c user.name="A B" commit -
 allows 'git grep for the word commit' 'git grep -n "commit" -- lib'
 allows 'git log searching for commit' 'git log --oneline --grep commit'
 allows 'git log with commit in its format' 'git log --format="%h commit %s"'
+# A heredoc fed to python, perl, node or ruby is that program's input, not
+# commands, unless the line it starts on also has a (, a backtick, a | or a >.
+allows 'the words in a python heredoc' "cd lib && python3 - <<'EOF'
+if 'git commit' in s: print(s)
+EOF"
+allows 'the words in a perl heredoc after a variable' 'f=x; perl -0pe "s/a/b/" <<EOF
+git commit -a -m x
+EOF'
+allows 'an open quote after the words in a python heredoc' "python3 - <<'EOF'
+s = 'git commit -m \"'
+EOF
+echo \"done\""
+allows 'the words in a node heredoc' "node <<\"EOF\"
+const gc = 'git commit -a'
+EOF"
+allows 'the words in a heredoc with tabs before its end' "python3 <<-EOF
+	git commit -a
+	EOF"
+blocks 'a commit in a bash heredoc' "bash <<'EOF'
+git commit -m x
+EOF"
+blocks 'a commit in an sh -s heredoc' 'sh -s <<EOF
+git commit -m x
+EOF'
+blocks 'a commit in a cat heredoc piped to bash' "cat <<'EOF' | bash
+git commit -m x
+EOF"
+blocks 'a commit in a python heredoc piped to sh' "python3 <<'EOF' | sh
+print('git commit -m x')
+EOF"
+blocks 'a commit after a python heredoc' "python3 - <<'EOF'
+print(1)
+EOF
+git commit -m x"
+blocks 'a commit on the line that starts a python heredoc' "python3 - <<'EOF' && git commit -m x
+print(1)
+EOF"
+blocks 'a commit in a cat heredoc written to a file and run' "cat >/tmp/c.sh <<'EOF' && bash /tmp/c.sh
+git commit -m x
+EOF"
+blocks 'a commit in a python heredoc written to a file and run' "python3 - <<'EOF' >/tmp/c.sh
+print('git commit -m x')
+EOF
+bash /tmp/c.sh"
+blocks 'a commit in a heredoc run by process substitution' "bash <(cat <<'EOF'
+git commit -m x
+EOF
+)"
+blocks 'a commit in a heredoc run by command substitution' "eval \"\$(cat <<'EOF'
+git commit -m x
+EOF
+)\""
+blocks 'a commit printed by a python heredoc in sh -c' "sh -c \"\$(python3 - <<'EOF'
+print('git commit -m x')
+EOF
+)\""
+blocks 'a commit printed by a python heredoc in backticks' "\`python3 <<'EOF'
+print('git commit -m x')
+EOF
+\`"
+blocks 'a commit printed by a python heredoc run by command substitution' "\$(/usr/bin/python3 - <<'EOF'
+print('git commit -m x')
+EOF
+)"
+blocks 'a commit printed by a python heredoc run in backticks' "\`/usr/bin/python3 <<'EOF'
+print('git commit -m x')
+EOF
+\`"
+blocks 'a commit in a heredoc whose tab-indented end needs <<-' "python3 <<EOF
+git commit -m x
+	EOF"
+blocks 'a commit in a heredoc that never ends' "python3 - <<'EOF'
+git commit -m x"
 review r17 lib-reviewer PASS
 allows 'all reviewed again'
 
