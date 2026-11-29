@@ -23,6 +23,12 @@ The people who look after the pets take turns, for example a couple and a parent
 - Q: When one member edits an event someone else logged, should the history show who changed it? → A: Yes: who last edited it, and when, next to "logged by".
 - Q: Which ways of signing in should the app offer? → A: Google on both platforms and Apple on iOS.
 
+### Session 2026-11-29
+
+- Q: When someone joining brings pets from their phone and one has the same name as a household pet, what happens? → A: They are asked, for each such pet, whether it is the same pet (its events go onto the household's pet) or a different one (kept as a separate pet).
+- Q: When a member signs out while their phone holds events or changes that haven't reached the household, what happens? → A: They are warned how many would be lost, and can sign out anyway after confirming.
+- Q: When someone who already has an account signs in on a phone holding pets and events logged there while signed out, where do those go? → A: They pick one of their households, or a new household of their own. Same-named pets are matched or kept separate as when joining.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Start sharing my pets (Priority: P1)
@@ -55,6 +61,7 @@ An admin or the owner invites someone, such as their spouse, in person: they sho
 2. **Given** someone who joined, **When** they open the app, **Then** they see all of the household's pets and events, including everything logged before they joined.
 3. **Given** an invite that has been used, cancelled or has expired, **When** someone tries to join with it, **Then** they can't, and they are told why.
 4. **Given** someone joining who has already logged pets and events on their own phone, **When** they join, **Then** they choose whether to bring those pets and events into the household they are joining or keep them in a household of their own.
+5. **Given** someone bringing their pets into the household they join, **When** one of their pets has the same name as a household pet, **Then** they choose whether it is the same pet, whose events then go onto the household's pet, or a different pet, kept separately.
 
 ---
 
@@ -132,17 +139,19 @@ A person who no longer wants to use the app deletes their account.
 - A member archives a pet: it is archived for everyone in the household.
 - A member removes one of the household's own event types from the list: it is removed for everyone, and past events keep it.
 - Someone signs in on a second phone: they see the same households, pets and events as on their first.
+- Someone who already has an account signs in on a phone holding pets and events logged there while signed out: they choose one of their households, or a new household of their own, to bring them into, and same-named pets are matched or kept separate as when joining.
 - A person belongs to two households: each one's pets, events and event types are shown only while that household is the one they are in.
 - A person leaves or is removed from their only household: they are asked to create a new household or join one.
 - A person is invited to a household while already in one: they join it as well, and keep their existing household.
 - A member signs out: the household's pets and events are no longer shown on that phone.
+- A member signs out while their phone holds events or changes not yet sent to the household: they are told how many would be lost, and sign out only if they confirm.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: People MUST be able to sign in with Google on iOS and Android, and with Apple on iOS. No other sign-in methods are offered. Signing in is needed only to share; logging on one phone works without it (spec 001).
-- **FR-002**: Signing in for the first time MUST create a household with the person as its Owner, holding every pet and event they logged on that phone without an account, unless they are signing in to join a household. A person who joins with pets and events on their phone MUST choose to bring them into the household they join or keep them in a household of their own.
+- **FR-002**: Signing in for the first time MUST create a household with the person as its Owner, holding every pet and event they logged on that phone without an account, unless they are signing in to join a household. A person who joins with pets and events on their phone MUST choose to bring them into the household they join or keep them in a household of their own. When they bring them, each of their pets with the same name as a household pet MUST be either matched to that pet, with its events moved onto it, or kept as a separate pet, as they choose.
 - **FR-003**: Each household MUST have a name, which an admin or the owner can change.
 - **FR-004**: Admins and the owner MUST be able to invite people in person only: their phone shows a code, and the person joining scans it with the app while signed in. They join as a Member straight away. Each code MUST work once, MUST expire if unused, and MUST be cancellable by any admin or the owner. Invites MUST NOT be possible by sending a link or code from a distance.
 - **FR-005**: Every member MUST see all of the household's pets and events, including those logged before they joined.
