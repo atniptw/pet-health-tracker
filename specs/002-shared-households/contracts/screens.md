@@ -1,0 +1,100 @@
+# Contract: Screens
+
+What this feature adds to spec 001's screens (`specs/001-medical-event-log/contracts/screens.md`), and what changes on them. Widget tests check these behaviors. Wording in quotes is the text shown. Actions a member's level doesn't allow are left out, not disabled (FR-010).
+
+```text
+Signed out: Log menu ──► "Share with others" ──► Sign in
+                                                 ├─ "Start a household" ──► Your name ──► Log (household)
+                                                 └─ "Join a household" ──► Your name ──► Scan ──► Join
+Signed in:  Log app bar ──(household name)──► Households ──► switch, "Join a household"
+            Log menu ──► Household ──► Invite ──► Invite code
+            │                     ├──► Member (level, hand over, remove)
+            │                     └──► "Rename", "Leave", "Delete household"
+            └──► Account ──► "Change name", "Sign out", "Delete account"
+```
+
+## Sign in
+
+- Opened from "Share with others" in the Log menu while signed out.
+- Explains that signing in lets the people they live with see and log for the same pets.
+- "Continue with Google", and "Continue with Apple" on iOS only (FR-001). Closing the sign-in sheet stays on this screen.
+- After a first sign-in: "Start a household" or "Join a household" (FR-002). After a later sign-in, the person's households open directly. If this phone has pets or events, Bring records opens first.
+- No connection: "You need to be online to sign in".
+
+## Bring records
+
+- Shown when someone who already has an account signs in on a phone with pets or events on it (Clarifications 2026-11-29), or opens the app signed in with them still on the phone after joining (research §6).
+- "Bring the pets and events on this phone into": the person's households, and "A new household of my own".
+- Same-named pets in the household picked get the "Same pet" / "Different pet" question, as in Join.
+- "Bring them" moves them, as in Start a household.
+
+## Your name
+
+- Shown at first sign-in: "Your name, as the others in your household see it", filled in from the account and editable, and "Continue", enabled for 1–40 characters (FR-012).
+
+## Start a household
+
+- Creates the household, named "<name>'s household", with the person as Owner, and moves every pet and event on this phone into it (story 1 scenarios 1–2), then opens Log for it.
+- While moving: "Moving your pets and events…". If it fails: "Your pets and events are still on this phone. Try again when you're online." and "Try again" (research §4).
+
+## Scan
+
+- Camera view with "Scan the code on the other person's phone". The camera permission is asked for the first time this opens. Refused: "Allow the camera in Settings to scan the code".
+- A scanned code that isn't an invite: "That isn't an invite code".
+
+## Join
+
+- A valid code joins the household as a Member straight away (story 2 scenario 1). With no pets or events on this phone, Log opens for the household. Otherwise Join asks where they go, now that the household's pets can be read (research §6).
+- It asks: "Bring the pets and events on this phone into <household name>" or "Keep them in a household of your own" (story 2 scenario 4).
+- When bringing them, each of this phone's pets with the same name as a household pet, ignoring case, gets its own question: "Is your <name> the same pet as <household name>'s <name>?", with "Same pet" or "Different pet". "Continue" is enabled once each is answered (Clarifications 2026-11-29).
+- "Continue" moves the records, as in Start a household, and opens Log for the household. If the app closes first, the records stay on the phone and Bring records opens at the next start.
+- A used, cancelled or expired code: "This invite has already been used", "This invite was cancelled" or "This invite has expired. Ask for a new one." (story 2 scenario 3).
+
+## Log (changes)
+
+- Signed in: the app bar title is the current household's name, which opens Households (FR-018).
+- Menu, signed out: adds "Share with others". Menu, signed in: adds "Household" and "Account".
+- Pets, events and types are the current household's.
+- When the person stops being a member of the current household: "You're no longer in <household name>", then the next household opens, or Households when there is none (edge cases).
+
+## Households
+
+- The person's households by name, the current one marked. Tapping one makes it current and opens Log.
+- "Join a household" (edge case: in one household already, join another).
+- With none left: "You're not in a household. Start one or join one.", with "Start a household" and "Join a household" (edge case: left the only household).
+
+## Household
+
+- The household name. "Rename" for admins and the owner (FR-003).
+- Members (FR-011): each name with "Owner", "Admin" or "Member". Tapping a member opens Member for those allowed to act on them.
+- "Invite someone" for admins and the owner (FR-004).
+- "Leave household" for anyone but the owner, asking "Leave <household name>? You'll no longer see its pets and events." (story 5 scenario 1). For the owner: "Hand ownership to another member or delete the household first." (story 5 scenario 4).
+- "Delete household" for the owner, asking "Delete <household name>? Its pets and events will be deleted for everyone." (FR-015).
+
+## Invite code
+
+- The QR code, large, with "Ask them to scan this with the app".
+- "Cancel invite" (FR-004).
+- Once the invite is used, cancelled or expired, the code is no longer shown: "This code can't be used any more" (FR-004: each code works once).
+
+## Member
+
+- The member's name and level.
+- For the owner: "Make admin" or "Make member" (story 4 scenario 2); "Hand ownership to <name>", asking "Make <name> the owner? You'll become an admin." (story 4 scenario 3); "Remove from household".
+- For an admin, on a Member: "Remove from household" (FR-013). Removing asks "Remove <name>? They'll no longer see this household's pets and events."
+
+## Account
+
+- "Change name" (FR-012).
+- "Sign out". With unsent changes: "<n> changes haven't been sent yet and will be lost if you sign out now." with "Sign out anyway" and "Cancel" (Clarifications 2026-11-29). Signed out, the app shows this phone's own log, now empty (edge case).
+- "Delete account", asking "Delete your account? You'll leave all your households. Events you logged stay, shown as by a former member." While the person owns a household: "You own <household names>. Hand each one to another member or delete it first." (story 6 scenario 2). Asks them to sign in again before deleting (research §13).
+
+## Pet history and Event (changes)
+
+- Each event tile adds "Logged by <name>" and, once edited, "Edited by <name>, <date and time>" (FR-006, SC-005). A name that is no longer there reads "Former member" (FR-016).
+- The summary and the gaps use every member's events (FR-008).
+- Signed out, tiles show no "Logged by".
+
+## Refused actions
+
+- A write the rules refuse: "You can't do that in this household" (FR-010).
