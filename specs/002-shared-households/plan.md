@@ -14,7 +14,7 @@ A household's records live in Cloud Firestore with offline persistence. Signed-i
 
 **Language/Version**: Dart 3.13 (SDK `^3.13.4`), Flutter 3.47.5 stable
 
-**Primary Dependencies**: Spec 001's (Flutter Material 3, `sqflite`, `uuid`, `intl`, `path`, `characters`, `firebase_core`, `firebase_crashlytics`), plus `firebase_auth` 7.x, `cloud_firestore` 7.x, `google_sign_in` 7.x, `qr_flutter` 4.x and `mobile_scanner` 7.x. Dev: `fake_cloud_firestore` 4.x and `firebase_auth_mocks` 0.16.x (research §14).
+**Primary Dependencies**: Spec 001's (Flutter Material 3, `sqflite`, `uuid`, `intl`, `path`, `characters`, `firebase_core` raised to 5.x, `firebase_crashlytics` raised to 6.x), plus `firebase_auth` 7.x, `cloud_firestore` 7.x, `google_sign_in` 7.x, `qr_flutter` 4.x and `mobile_scanner` 7.x. Dev: `fake_cloud_firestore` 4.x and `firebase_auth_mocks` 0.16.x (research §14).
 
 **Storage**: Cloud Firestore for households while signed in (`data-model.md`, rules in `contracts/firestore.md`); spec 001's SQLite for logging while signed out and for the phone's settings.
 
