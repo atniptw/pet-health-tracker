@@ -12,3 +12,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | Task | Review rounds | Reviewer FAILs | Clarify questions | Stop rules | User stepped in | Decisions |
 |---|---|---|---|---|---|---|
 | T001 | 1 | — | 1 | 3 | chose to raise `firebase_core` and `firebase_crashlytics` with the new packages | — |
+| T002 | 2 | test-quality 1 | — | — | — | — |
