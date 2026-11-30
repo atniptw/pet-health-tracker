@@ -32,9 +32,9 @@ Decisions for `plan.md`. The stack is fixed (Flutter + Firebase, the existing pr
 
 ## 5. Ids of custom event types in a household
 
-- **Decision**: A household's custom type has the id `c_` followed by the base64url encoding (no padding) of its match key's UTF-8 bytes.
-- **Rationale**: Match keys are unique within a household (001 data model). Two members who type the same new name, offline at the same time, then write the same document rather than two types with one name. A separate uniqueness document checked by the rules would instead make the second member's whole batch fail when it syncs, losing the event logged with it (SC-004). The encoding keeps `/` and other characters out of the document id, and a 40-character name stays well under Firestore's 1,500-byte id limit.
-- **Alternatives considered**: *UUIDs, as on the phone*: duplicate types after simultaneous offline logging.
+- **Decision**: A household's custom type has the id `c_` followed by the base64url encoding (no padding) of the SHA-256 of its match key's UTF-8 bytes (user's decision while building T004, 2026-11-30).
+- **Rationale**: Match keys are unique within a household (001 data model). Two members who type the same new name, offline at the same time, then write the same document rather than two types with one name. A separate uniqueness document checked by the rules would instead make the second member's whole batch fail when it syncs, losing the event logged with it (SC-004). The encoding keeps `/` and other characters out of the document id, and every id is 45 bytes, well under Firestore's 1,500-byte id limit.
+- **Alternatives considered**: *UUIDs, as on the phone*: duplicate types after simultaneous offline logging. *The base64url of the match key itself*: one user-perceived character can hold any number of accent marks, so a 40-character name can make an id over 1,500 bytes, and the batch with that type and its event would fail.
 
 ## 6. Invites
 

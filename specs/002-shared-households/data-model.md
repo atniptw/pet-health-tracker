@@ -78,7 +78,7 @@ Spec 001's fields (`name`, `species`, `archived`, `createdAt`), unchanged. `petI
 
 ## Event type: `households/{h}/eventTypes/{typeId}`
 
-Custom types only, as in spec 001: `name`, `matchKey`, `removed`. `typeId` is `c_` + base64url of the match key (research §5). Built-in types stay in code.
+Custom types only, as in spec 001: `name`, `matchKey`, `removed`. `typeId` is `c_` + base64url of the match key's SHA-256 (research §5). Built-in types stay in code.
 
 ## Event: `households/{h}/events/{eventId}`
 
