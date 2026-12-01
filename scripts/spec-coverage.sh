@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Lists the ids in each spec that no line of a Dart test names and no
+# Lists the ids in each spec that no line of a Dart or rules test names and no
 # untested.md line explains, then a count. Ids are NNN-US<n>-S<m> (the numbered
 # acceptance scenarios under "### User Story <n>"), NNN-FR-NNN, NNN-EC-NN and
 # NNN-SC-NNN, where NNN is the spec directory's number. The tests are the lines
 # of the Dart files in test/ and integration_test/ under the current directory,
-# except lines that start with //. untested.md, next to spec.md, holds lines
-# "- <id>: <why>".
+# and of the security rules tests firestore-tests/*.test.js, except lines that
+# start with //. untested.md, next to spec.md, holds lines "- <id>: <why>".
 #
 # Exits 1 when a test or a given spec's untested.md names an id that isn't in
 # any spec (every spec.md in the directories holding the given specs), and with
@@ -62,14 +62,16 @@ named_ids() {
   '
 }
 
-# Prints the Dart test lines that mention a spec id, except lines that start
-# with //, as "<file>:<line>:<text>".
+# Prints the Dart and rules test lines that mention a spec id, except lines
+# that start with //, as "<file>:<line>:<text>".
 test_lines() {
-  local roots=()
+  local roots=() rules=()
   for root in test integration_test; do [ -d "$root" ] && roots+=("$root"); done
-  [ ${#roots[@]} -gt 0 ] || return 0
-  grep -rnE --include='*.dart' '[0-9]{3}-(US|FR|EC|SC)' "${roots[@]}" |
-    grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true
+  for file in firestore-tests/*.test.js; do [ -f "$file" ] && rules+=("$file"); done
+  {
+    [ ${#roots[@]} -eq 0 ] || grep -rnE --include='*.dart' '[0-9]{3}-(US|FR|EC|SC)' "${roots[@]}"
+    [ ${#rules[@]} -eq 0 ] || grep -HnE '[0-9]{3}-(US|FR|EC|SC)' "${rules[@]}"
+  } | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true
 }
 
 # Prints untested.md $1's "- <id>: <why>" lines as "<file>:<line>:<id>".

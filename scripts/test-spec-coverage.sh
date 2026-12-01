@@ -132,6 +132,43 @@ echo "  test('008-FR-001: in a spec that wasn't asked about', () {});" >test/dom
 run --strict "$spec"
 expect_status "an id of a spec that wasn't asked about" 0
 
+mkdir -p firestore-tests/node_modules/pkg
+cat >firestore-tests/rules.test.js <<'JS'
+describe('people', () => {
+  test('008-SC-001: a non-member is refused', async () => {});
+  test(
+    '008-US2-S1: a member reads',
+    async () => {},
+  );
+  // test('008-EC-01: commented out', async () => {});
+});
+JS
+echo "test('008-FR-002: not a test file', () => {});" >firestore-tests/helpers.js
+echo "test('008-US1-S1: a dependency', () => {});" >firestore-tests/node_modules/pkg/x.test.js
+run specs/008-other
+expect_no 'covered by a rules test name' '008-SC-001:'
+expect_no 'covered by a rules test name on its own line' '008-US2-S1:'
+expect_line 'a commented-out rules test' 'missing 008-EC-01: A time in the future is refused.'
+expect_line 'a JavaScript file that is not a test' 'missing 008-FR-002: Logging MUST work offline.'
+expect_line 'a test file below firestore-tests' \
+  'missing 008-US1-S1: Given one pet, When they log, Then it is saved.'
+mv test test.away
+mv integration_test integration_test.away
+run specs/008-other
+expect_no 'a rules test with no Dart tests' '008-SC-001:'
+mkdir test
+echo 'void main() {}' >test/d_test.dart
+run specs/008-other
+expect_no 'a rules test with no Dart test naming an id' '008-SC-001:'
+rm -r test
+mv test.away test
+mv integration_test.away integration_test
+echo "  test('008-FR-098: not in the spec', async () => {});" >>firestore-tests/rules.test.js
+run specs/008-other
+expect_status 'an unknown id in a rules test' 1
+expect_line 'names the rules test line' 'unknown id 008-FR-098 in firestore-tests/rules.test.js:9'
+rm -r firestore-tests
+
 echo "  test('007-FR-099: not in the spec', () {});" >>test/domain/c_test.dart
 echo "  test('008-FR-099: not in the other spec', () {});" >>test/domain/c_test.dart
 echo "  test('009-FR-001: no such spec', () {});" >>test/domain/c_test.dart

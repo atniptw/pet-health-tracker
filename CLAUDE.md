@@ -58,7 +58,7 @@ flutter run                              # run on a connected device/emulator
 ./scripts/test.sh test/app_test.dart     # run a single test file
 ./scripts/test.sh --plain-name "<test name>"  # run a single test by name
 ./scripts/fails-without-fix.sh <test files>  # see the tests fail with HEAD's lib/ and the working tree's test/
-./scripts/spec-coverage.sh [--strict] <spec dir>…  # spec ids (NNN-US<n>-S<m>, NNN-FR-NNN, NNN-EC-NN, NNN-SC-NNN) that no test name or untested.md line covers; fails on unknown ids, and with --strict on missing ones
+./scripts/spec-coverage.sh [--strict] <spec dir>…  # spec ids (NNN-US<n>-S<m>, NNN-FR-NNN, NNN-EC-NN, NNN-SC-NNN) that no test name (in test/, integration_test/ or firestore-tests/*.test.js) or untested.md line covers; fails on unknown ids, and with --strict on missing ones
 ./scripts/spec-status.sh <spec dir>     # spec.md's Status says Implemented exactly when every task in tasks.md is ticked
 npm --prefix firestore-tests test        # security rules tests (starts the Firestore emulator on 8180)
 dart tool/size_check.dart                # size limits for lib/ (300 lines a file, 40 a function) against tool/size_baseline.txt
