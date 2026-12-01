@@ -15,3 +15,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T002 | 2 | test-quality 1 | — | — | — | — |
 | T003 | 2 | clean-code 1, test-quality 2 | — | — | — | — |
 | T004 | 3 | docs-sync 1, security 1, test-quality 1 | 2 | 3 | chose SHA-256 ids, and a 400 code-unit name cap as new task T039 | — |
+| T005 | 1 | — | — | — | — | — |
