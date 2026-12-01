@@ -13,6 +13,9 @@ class MedicalEvent {
     this.note,
     required this.createdAt,
     required this.updatedAt,
+    this.loggedBy,
+    this.editedBy,
+    this.editedAt,
   });
 
   final String id;
@@ -33,6 +36,16 @@ class MedicalEvent {
   /// When it was logged or last edited, in UTC.
   final DateTime updatedAt;
 
+  /// The uid of the member who logged it; null on the phone.
+  final String? loggedBy;
+
+  /// The uid of the member who last edited it; null until edited, and on the
+  /// phone.
+  final String? editedBy;
+
+  /// When [editedBy] last edited it, in UTC; null when [editedBy] is.
+  final DateTime? editedAt;
+
   @override
   bool operator ==(Object other) =>
       other is MedicalEvent &&
@@ -43,7 +56,10 @@ class MedicalEvent {
       _mapEquals(other.details, details) &&
       other.note == note &&
       other.createdAt == createdAt &&
-      other.updatedAt == updatedAt;
+      other.updatedAt == updatedAt &&
+      other.loggedBy == loggedBy &&
+      other.editedBy == editedBy &&
+      other.editedAt == editedAt;
 
   @override
   int get hashCode => Object.hash(
@@ -55,6 +71,9 @@ class MedicalEvent {
     note,
     createdAt,
     updatedAt,
+    loggedBy,
+    editedBy,
+    editedAt,
   );
 }
 

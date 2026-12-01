@@ -24,6 +24,9 @@ void main() {
     String? note = 'After breakfast',
     DateTime? created,
     DateTime? updated,
+    String? loggedBy = 'uid-ana',
+    String? editedBy = 'uid-ben',
+    DateTime? editedAt,
   }) => MedicalEvent(
     id: id,
     petId: petId,
@@ -33,6 +36,9 @@ void main() {
     note: note,
     createdAt: created ?? createdAt,
     updatedAt: updated ?? updatedAt,
+    loggedBy: loggedBy,
+    editedBy: editedBy,
+    editedAt: editedAt ?? updatedAt,
   );
 
   group('MedicalEvent', () {
@@ -46,6 +52,23 @@ void main() {
       expect(logged.note, 'After breakfast');
       expect(logged.createdAt, createdAt);
       expect(logged.updatedAt, updatedAt);
+      expect(logged.loggedBy, 'uid-ana');
+      expect(logged.editedBy, 'uid-ben');
+      expect(logged.editedAt, updatedAt);
+    });
+
+    test('an event stored on the phone has no logger or editor', () {
+      final onPhone = MedicalEvent(
+        id: 'event-1',
+        petId: 'pet-1',
+        typeId: 'seizure',
+        occurredAt: occurredAt,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
+      expect(onPhone.loggedBy, isNull);
+      expect(onPhone.editedBy, isNull);
+      expect(onPhone.editedAt, isNull);
     });
 
     test('events with the same fields are equal', () {
@@ -54,6 +77,10 @@ void main() {
       expect(event(details: {'duration': 90, 'kind': 'focal'}), event());
       expect(event(details: {'duration': 90, 'kind': 'focal'}).hashCode, event().hashCode);
       expect(event(details: const {}, note: null), event(details: const {}, note: null));
+      expect(
+        event(loggedBy: null, editedBy: null).hashCode,
+        event(loggedBy: null, editedBy: null).hashCode,
+      );
     });
 
     test('events differing in any field are not equal', () {
@@ -70,6 +97,11 @@ void main() {
       expect(base, isNot(event(note: 'After dinner')));
       expect(base, isNot(event(created: createdAt.add(const Duration(seconds: 1)))));
       expect(base, isNot(event(updated: updatedAt.add(const Duration(seconds: 1)))));
+      expect(base, isNot(event(loggedBy: 'uid-cy')));
+      expect(base, isNot(event(loggedBy: null)));
+      expect(base, isNot(event(editedBy: 'uid-cy')));
+      expect(base, isNot(event(editedBy: null)));
+      expect(base, isNot(event(editedAt: updatedAt.add(const Duration(seconds: 1)))));
       expect(base, isNot('event-1'));
     });
   });
