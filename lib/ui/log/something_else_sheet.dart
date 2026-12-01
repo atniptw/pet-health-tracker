@@ -5,6 +5,7 @@ import '../../data/repositories.dart';
 import '../../domain/event_type.dart';
 import '../../domain/names.dart';
 import '../../domain/pet.dart';
+import '../common/code_unit_limit.dart';
 import 'log_sheet.dart';
 
 /// Asks "What happened?" for an event type in the caregiver's own words.
@@ -49,7 +50,10 @@ class _SomethingElseSheetState extends State<SomethingElseSheet> {
               decoration: const InputDecoration(labelText: 'What happened?'),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
-              inputFormatters: [LengthLimitingTextInputFormatter(maxNameLength)],
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(maxNameLength),
+                const CodeUnitLimit(maxNameCodeUnits),
+              ],
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _continue(),
             ),

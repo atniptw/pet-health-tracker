@@ -112,6 +112,15 @@ void main() {
     expect((await activePets(tester)).single.name, '${'a' * 39}🐶');
   });
 
+  testWidgets('the name field takes up to 400 UTF-16 code units', (tester) async {
+    const family = '👨‍👩‍👧‍👦';
+    await openForm(tester, app);
+
+    await Robot(tester).addPet(family * 40, Species.dog);
+
+    expect((await activePets(tester)).single.name, family * 36);
+  });
+
   testWidgets('001-FR-001: Save is disabled once tapped, so the pet is added once', (tester) async {
     await openForm(tester, app);
     await tester.enterText(nameField, 'Rex');

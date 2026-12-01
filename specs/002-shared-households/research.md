@@ -44,8 +44,8 @@ Decisions for `plan.md`. The stack is fixed (Flutter + Firebase, the existing pr
 
 ## 7. Lengths the rules check
 
-- **Decision**: The app checks names as spec 001 does, 1–40 user-perceived characters (001 D-001), and notes up to 1000. The rules check a looser bound they can count: a name is a string of 1–400 and a note up to 10,000 by `string.size()`.
-- **Rationale**: Rules can't count user-perceived characters, and one emoji can be several code points. A bound ten times the app's accepts everything the app does, so no event or pet the app saved is refused when it syncs (SC-004), while still capping what a modified client could store.
+- **Decision**: The app checks names as spec 001 does, 1–40 user-perceived characters (001 D-001), and notes up to 1000. The rules check a bound they can count: a name is a string of 1–400 and a note up to 10,000 by `string.size()`, which counts UTF-16 code units. The app also refuses a name over 400 or a note over 10,000 UTF-16 code units, with 001's length error, and its name and note fields stop typing there (user's decisions while building T004, 2026-11-30, and T039, 2026-12-01). The default household name keeps within 400 too (T040).
+- **Rationale**: Rules can't count user-perceived characters, and one can be many UTF-16 code units: 40 family emoji are 440. With the app checking the rules' bound too, the rules accept every name and note the app saves, so no event or pet is refused when it syncs (SC-004), while still capping what a modified client could store.
 
 ## 8. Names, and "Former member"
 

@@ -37,12 +37,12 @@ App start
 
 ## Log sheet
 
-Opened from a type button, or from "Something else", which first shows a text field "What happened?" (up to 40 characters; typing stops there) and "Continue", disabled while the field is empty or only spaces; the keyboard's done key continues too (D-014). A typed name that matches an existing type, ignoring capitalization and spacing, uses that type, a removed custom type included, which is then offered again; any other name is a new type, trimmed and with inner runs of spaces collapsed. Closing "What happened?" opens no log sheet.
+Opened from a type button, or from "Something else", which first shows a text field "What happened?" (up to 40 characters and 400 UTF-16 code units, the Firestore rules' bound (spec 002 research §7); typing stops there) and "Continue", disabled while the field is empty or only spaces; the keyboard's done key continues too (D-014). A typed name that matches an existing type, ignoring capitalization and spacing, uses that type, a removed custom type included, which is then offered again; any other name is a new type, trimmed and with inner runs of spaces collapsed. Closing "What happened?" opens no log sheet.
 
 - Header: the type name and the pet. With several pets and none picked, the pet choices appear here and "Save" stays disabled until one is chosen (story 1 scenario 3). Once shown, the choices stay for the sheet's life, so a pet chosen there can be changed before saving (D-010).
 - "When": "Now" by default; tapping opens date and time pickers that stop at now (FR-003). A time picked after now is not taken: the field keeps what it showed, with "That time is in the future" under it (D-007).
 - The type's detail questions, each optional: choice questions as a row of choice chips (tap again to clear), duration as "Minutes" and "Seconds" number fields under the question, up to 3 and 2 digits, added up as typed, so 1 and 75 is 135 seconds; both empty or zero leaves it unanswered (FR-006, D-008).
-- "Note (optional)" text field, up to 1000 characters; typing stops there.
+- "Note (optional)" text field, up to 1000 characters and 10,000 UTF-16 code units (spec 002 research §7); typing stops there.
 - "Save" is enabled as soon as a pet is picked (FR-005) and disabled while saving. Saving a time after now shows "That time is in the future" under "When" and stays open; picking another time clears it (D-011). Once saved, the sheet closes with the saved event.
 
 ## Pet history
@@ -63,7 +63,7 @@ Opened from a type button, or from "Something else", which first shows a text fi
 
 ## Pet form
 
-- Add or edit: name, species, "Save". Editing keeps the pet's events (story 3 scenario 2).
+- Add or edit: name (up to 40 characters and 400 UTF-16 code units, spec 002 research §7; typing stops there), species, "Save". Editing keeps the pet's events (story 3 scenario 2).
 - Adding starts with "Dog" picked, so "Save" needs only a name (D-005).
 
 ## Pets

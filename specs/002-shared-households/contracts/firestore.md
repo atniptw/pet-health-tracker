@@ -5,7 +5,7 @@ What `firestore.rules` allows, path by path. Everything not listed is denied (FR
 Terms:
 - **signed in**: `request.auth != null`. Every rule below requires it.
 - **member of h**: `households/{h}/members/{request.auth.uid}` exists. **Admin** means its role is `admin` or `owner`. **Owner** means its role is `owner`.
-- **valid name**: a string of 1–400 by `string.size()`. The app checks 1–40 user-perceived characters (001 D-001), which rules can't count; the rules' bound is looser, so they accept every name the app saves (research §7).
+- **valid name**: a string of 1–400 by `string.size()`. The app checks 1–40 user-perceived characters (001 D-001), which rules can't count, and also at most 400 UTF-16 code units, so the rules accept every name the app saves (research §7).
 
 ## `people/{uid}`
 
@@ -73,7 +73,7 @@ Terms:
 | Action | Allowed when |
 |--------|--------------|
 | read | member of h |
-| create | member of h; `loggedBy` is the caller; `petId` and `typeId` strings; `occurredAt`, `createdAt` and `updatedAt` timestamps; `details` a map; `note` absent, null or a string of up to 10,000 by `string.size()` (the app checks 1000 characters, research §7); no `editedBy` or `editedAt` |
+| create | member of h; `loggedBy` is the caller; `petId` and `typeId` strings; `occurredAt`, `createdAt` and `updatedAt` timestamps; `details` a map; `note` absent, null or a string of up to 10,000 by `string.size()` (the app checks 1000 characters and 10,000 UTF-16 code units, research §7); no `editedBy` or `editedAt` |
 | update | member of h; `loggedBy` and `createdAt` unchanged; `editedBy` is the caller and `editedAt` a timestamp no later than `request.time`; the other fields as on create (FR-006, FR-009). Or unchanged data, so moving the phone's records again is allowed (research §4) |
 | delete | member of h (FR-009 Member) |
 

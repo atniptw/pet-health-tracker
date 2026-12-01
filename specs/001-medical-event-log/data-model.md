@@ -7,7 +7,7 @@ Entities from the spec's Key Entities, as Dart types in `lib/domain/` and as tab
 | Field | Type | Rules |
 |-------|------|-------|
 | `id` | String (UUID v4) | Made on the phone; never changes |
-| `name` | String | Required; trimmed; 1–40 characters |
+| `name` | String | Required; trimmed; 1–40 characters and at most 400 UTF-16 code units |
 | `species` | `Species` | One of `dog`, `cat`, `other` |
 | `archived` | bool | `false` when added |
 | `createdAt` | DateTime (UTC) | Set when added |
@@ -23,7 +23,7 @@ Two kinds behind one `EventType` value:
 | Field | Type | Rules |
 |-------|------|-------|
 | `id` | String | Built-in: fixed id (`vomiting`, …, research §5). Custom: UUID v4 |
-| `name` | String | Built-in: fixed. Custom: as typed, trimmed and inner spaces collapsed; 1–40 characters |
+| `name` | String | Built-in: fixed. Custom: as typed, trimmed and inner spaces collapsed; 1–40 characters and at most 400 UTF-16 code units |
 | `builtIn` | bool | |
 | `questions` | List<`DetailQuestion`> | Built-in: research §5. Custom: empty |
 | `removed` | bool | Custom only; `true` once removed from the list |
@@ -58,7 +58,7 @@ Each kind has `bool accepts(Object answer)` and `String describe(Object answer)`
 | `typeId` | String | Required (FR-005); a built-in id or a custom type's id, which stays valid after the type is removed |
 | `occurredAt` | DateTime (UTC) | Defaults to now; never after now when saved (FR-003, edge case) |
 | `details` | Map<String, Object> | Optional; keys are the type's question ids. `choice` → option id (String); `duration` → whole seconds (int, ≥ 1) |
-| `note` | String? | Optional; trimmed, empty becomes null; up to 1000 characters |
+| `note` | String? | Optional; trimmed, empty becomes null; up to 1000 characters and 10,000 UTF-16 code units |
 | `createdAt` | DateTime (UTC) | Set when logged |
 | `updatedAt` | DateTime (UTC) | Set when logged and on every edit |
 

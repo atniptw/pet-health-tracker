@@ -187,6 +187,20 @@ void main() {
     expect(tester.widget<TextField>(whatHappened).controller!.text, 'a' * 40);
   });
 
+  testWidgets('"What happened?" takes up to 400 UTF-16 code units', (tester) async {
+    const family = '👨‍👩‍👧‍👦';
+    await addPet(tester, 'Rex');
+    await openLog(tester);
+
+    await typeSomethingElse(tester, family * 40);
+
+    expect(tester.widget<TextField>(whatHappened).controller!.text, family * 36);
+    await tester.tap(continueButton);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LogSheet), findsOneWidget);
+  });
+
   testWidgets('the keyboard\'s done key continues like "Continue"', (tester) async {
     await addPet(tester, 'Rex');
     await openLog(tester);

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../data/repositories.dart';
 import '../../domain/event_type.dart';
+import '../../domain/medical_event.dart';
+import 'code_unit_limit.dart';
 import 'date_time_field.dart';
 import 'detail_questions.dart';
 
@@ -57,7 +59,10 @@ class EventFields extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           minLines: 1,
           maxLines: 5,
-          inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(1000),
+            const CodeUnitLimit(maxNoteCodeUnits),
+          ],
         ),
       ],
     );
