@@ -39,9 +39,11 @@ void main() {
   });
 
   test('a 1-character name with many accent marks stays under 1,500 bytes', () {
-    final name = 'e${'\u0301' * 800}';
-    expect(validTypeName(name), name);
-    expect(utf8.encode(matchKey(name)).length, greaterThan(1500));
-    expect(utf8.encode(customTypeId(matchKey(name))).length, lessThan(1500));
+    final longest = 'e${'\u0301' * 399}';
+    expect(validTypeName(longest), longest);
+    expect(utf8.encode(customTypeId(matchKey(longest))).length, lessThan(1500));
+    final longKey = matchKey('e${'\u0301' * 800}');
+    expect(utf8.encode(longKey).length, greaterThan(1500));
+    expect(utf8.encode(customTypeId(longKey)).length, lessThan(1500));
   });
 }

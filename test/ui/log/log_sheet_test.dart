@@ -401,6 +401,17 @@ void main() {
     expect(tester.widget<TextField>(noteField).controller!.text, 'a' * 1000);
   });
 
+  testWidgets('the note takes up to 10,000 UTF-16 code units', (tester) async {
+    const family = '👨‍👩‍👧‍👦';
+    await addPets(tester);
+    await openSheet(tester, () => vomitingFor(rex.id));
+
+    await tester.enterText(noteField, family * 1000);
+    await tester.pump();
+
+    expect(tester.widget<TextField>(noteField).controller!.text, family * 909);
+  });
+
   testWidgets('001-US1-S3: the sheet with the pet choices and questions is accessible', (
     tester,
   ) async {

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../domain/names.dart';
 import '../../domain/pet.dart';
+import '../common/code_unit_limit.dart';
 import '../common/value_choices.dart';
 
-/// The pet's name, up to [maxNameLength] characters.
+/// The pet's name, up to [maxNameLength] characters and [maxNameCodeUnits]
+/// UTF-16 code units.
 class PetNameField extends StatelessWidget {
   const PetNameField({super.key, required this.controller});
 
@@ -14,6 +16,7 @@ class PetNameField extends StatelessWidget {
   Widget build(BuildContext context) => TextField(
     controller: controller,
     maxLength: maxNameLength,
+    inputFormatters: const [CodeUnitLimit(maxNameCodeUnits)],
     textCapitalization: TextCapitalization.words,
     decoration: const InputDecoration(labelText: 'Name'),
   );

@@ -195,6 +195,23 @@ void main() {
       expect(() => validNote('🐶' * 1001), throwsArgumentError);
     });
 
+    test('a note of 1000 characters or fewer over 10,000 UTF-16 code units is refused', () {
+      const family = '👨‍👩‍👧‍👦';
+      final longest = '${family * 909}a';
+      expect(longest.length, 10000);
+      expect(validNote(longest), longest);
+      final justOver = '${family * 909}aa';
+      expect(justOver.length, 10001);
+      expect(
+        () => validNote(justOver),
+        throwsA(
+          isA<ArgumentError>()
+              .having((error) => error.name, 'name', 'note')
+              .having((error) => error.message, 'message', 'Must be at most 1000 characters'),
+        ),
+      );
+    });
+
     test('the refusal does not repeat the note', () {
       final note = 'private ${'a' * 1000}';
       expect(

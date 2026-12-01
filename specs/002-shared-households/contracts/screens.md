@@ -30,7 +30,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 
 ## Your name
 
-- Shown at first sign-in: "Your name, as the others in your household see it", filled in from the account and editable, and "Continue", enabled for 1–40 characters (FR-012).
+- Shown at first sign-in: "Your name, as the others in your household see it", filled in from the account and editable, and "Continue", enabled for 1–40 characters; the field stops typing at 40 characters and 400 UTF-16 code units (research §7; user's decision while building T039, 2026-12-01) (FR-012).
 
 ## Start a household
 

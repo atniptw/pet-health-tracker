@@ -29,8 +29,8 @@ abstract interface class AccountRepository {
   /// Signs out and clears the household records from the phone.
   Future<void> signOut();
 
-  /// Throws [ArgumentError] for a name that isn't 1–40 characters after
-  /// trimming. Updates the name in every household the person is in (FR-012).
+  /// Throws [ArgumentError] for a name that isn't 1–40 characters and at most
+  /// 400 UTF-16 code units after trimming. Updates the name in every household the person is in (FR-012).
   Future<void> rename(String displayName);
 
   /// Throws [StillOwner] naming the households the person owns (FR-014).

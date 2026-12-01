@@ -80,6 +80,10 @@ class MedicalEvent {
 /// The longest note, in user-perceived characters.
 const _maxNoteLength = 1000;
 
+/// The most UTF-16 code units in a note, what the Firestore rules'
+/// `string.size()` counts.
+const maxNoteCodeUnits = 10000;
+
 /// [details] unchanged; throws [ArgumentError] unless every key is one of
 /// [type]'s question ids and its question accepts the answer.
 Map<String, Object> validDetails(EventType type, Map<String, Object> details) =>
@@ -101,11 +105,11 @@ Map<String, Object> validDetailsFor(List<DetailQuestion> questions, Map<String, 
 }
 
 /// [note] trimmed, or null when empty; throws [ArgumentError] when over 1000
-/// characters.
+/// characters or 10,000 UTF-16 code units.
 String? validNote(String? note) {
   final trimmed = note?.trim() ?? '';
   if (trimmed.isEmpty) return null;
-  if (trimmed.characters.length > _maxNoteLength) {
+  if (trimmed.characters.length > _maxNoteLength || trimmed.length > maxNoteCodeUnits) {
     throw ArgumentError('Must be at most $_maxNoteLength characters', 'note');
   }
   return trimmed;
