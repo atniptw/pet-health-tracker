@@ -16,7 +16,7 @@ Everything is stored in a local SQLite database on the phone (`sqflite`), so it 
 
 **Primary Dependencies**: Flutter (Material 3), `sqflite` 2.4.x, `uuid` 4.x, `intl` 0.20.x, `path` 1.9.x, `characters` 1.4.x (names counted in user-perceived characters); existing `firebase_core` and `firebase_crashlytics` unchanged. Dev: `sqflite_common_ffi` 2.4.x
 
-**Storage**: SQLite on the phone (`data-model.md`). Firestore is not used; `firestore.rules` stays deny-all.
+**Storage**: SQLite on the phone (`data-model.md`). Firestore is not used, and this feature adds no rules.
 
 **Testing**: `flutter_test` unit, widget and per-story journey tests in `test/` (repositories on in-memory SQLite via `sqflite_common_ffi`), run through `scripts/test.sh`; the integration smoke test in `integration_test/`. Test names carry the spec's ids, and `scripts/spec-coverage.sh` reports any id without a test (research §10). No rules tests change.
 

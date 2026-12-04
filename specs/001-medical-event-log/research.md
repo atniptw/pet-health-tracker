@@ -4,7 +4,7 @@ Decisions for `plan.md`. The stack is fixed (Flutter + Firebase, the existing pr
 
 ## 1. Where records live before signing in
 
-- **Decision**: A local SQLite database on the phone, through `sqflite` (2.4.x). Firestore and Firebase Auth are not used by this feature, and `firestore.rules` stays deny-all.
+- **Decision**: A local SQLite database on the phone, through `sqflite` (2.4.x). Firestore and Firebase Auth are not used by this feature, and it adds no rules.
 - **Rationale**: The spec says records live only on the phone until the caregiver signs in (Assumptions), logging must work offline (FR-012) and nothing may be lost (SC-004). SQLite writes are transactional and durable, and work without a network by nature. Keeping Firestore out of this feature also means nothing depends on rules that are off during the rebuild.
 - **Alternatives considered**:
   - *Firestore with offline persistence and anonymous auth*: puts records in the cloud before the caregiver signs in, which the spec rules out, and the offline cache is a cache, not a guaranteed store.
