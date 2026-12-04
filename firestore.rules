@@ -1,11 +1,79 @@
 rules_version = '2';
 
-// The app is being rebuilt and stores nothing yet, so every read and write is
-// denied.
+// What each path allows is in specs/002-shared-households/contracts/firestore.md.
+// Every rule needs a signed-in caller, and anything not matched is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isCaller(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // A string of 1–400 UTF-16 code units, the app's cap (research §7).
+    function validName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 400;
+    }
+
+    function householdPath(h) {
+      return /databases/$(database)/documents/households/$(h);
+    }
+
+    function memberPath(h, uid) {
+      return /databases/$(database)/documents/households/$(h)/members/$(uid);
+    }
+
+    function isMember(h) {
+      return signedIn() && exists(memberPath(h, request.auth.uid));
+    }
+
+    function isAdmin(h) {
+      return isMember(h)
+        && get(memberPath(h, request.auth.uid)).data.role in ['admin', 'owner'];
+    }
+
+    function isMemberAfter(h) {
+      return signedIn() && existsAfter(memberPath(h, request.auth.uid));
+    }
+
+    match /people/{uid} {
+      allow read, delete: if isCaller(uid);
+      allow create: if isCaller(uid)
+        && validName(request.resource.data.displayName)
+        && request.resource.data.households is list;
+      allow update: if isCaller(uid)
+        && validName(request.resource.data.displayName)
+        && request.resource.data.households is list
+        && request.resource.data.households.hasAll(resource.data.households);
+    }
+
+    match /households/{h} {
+      allow read: if isMember(h);
+      allow create: if isCaller(request.resource.data.ownerId)
+        && validName(request.resource.data.name)
+        && existsAfter(memberPath(h, request.auth.uid))
+        && getAfter(memberPath(h, request.auth.uid)).data.role == 'owner';
+      allow update: if isAdmin(h)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && validName(request.resource.data.name);
+
+      match /members/{uid} {
+        allow read: if isMember(h);
+        allow create: if isCaller(uid)
+          && request.resource.data.role == 'owner'
+          && !exists(householdPath(h))
+          && existsAfter(householdPath(h))
+          && getAfter(householdPath(h)).data.ownerId == uid;
+      }
+
+      match /names/{uid} {
+        allow read: if isMember(h);
+        allow create, update: if isCaller(uid)
+          && validName(request.resource.data.displayName)
+          && isMemberAfter(h);
+      }
     }
   }
 }

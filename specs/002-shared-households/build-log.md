@@ -17,3 +17,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T004 | 3 | docs-sync 1, security 1, test-quality 1 | 2 | 3 | chose SHA-256 ids, and a 400 code-unit name cap as new task T039 | — |
 | T005 | 1 | — | — | — | — | — |
 | T039 | 3 | flutter-lifecycle 1, docs-sync 2, comment-hygiene 1, scope-guard 1 | 3 | 4, 5 | chose to cap the fields in T039 and the Your name field (T018), and new task T040 for the household name | — |
+| T006 | 2 | comment-hygiene 1, docs-sync 3, test-quality 1 | — | — | — | — |
