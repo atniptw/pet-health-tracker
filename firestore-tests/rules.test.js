@@ -338,6 +338,242 @@ describe('households/{h}/names/{uid}', () => {
   });
 });
 
+// The pet, custom type and event each test starts from, in household h1.
+const pet = { name: 'Rex', species: 'dog', archived: false, createdAt: new Date() };
+const eventType = { name: 'Limping', matchKey: 'limping', removed: false };
+const event = {
+  petId: 'p1',
+  typeId: 'vomiting',
+  occurredAt: new Date(),
+  details: {},
+  note: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  loggedBy: 'member',
+};
+
+// Rules shared by pets and custom types: members write, only the owner deletes.
+for (const { path, data, change, invalid } of [
+  {
+    path: 'households/h1/pets/p1',
+    data: pet,
+    change: { archived: true },
+    invalid: [
+      ['an invalid name', { name: '' }],
+      ['a species other than dog, cat or other', { species: 'bird' }],
+      ['archived that isn\'t a bool', { archived: 'yes' }],
+    ],
+  },
+  {
+    path: 'households/h1/eventTypes/c_x',
+    data: eventType,
+    change: { removed: true },
+    invalid: [
+      ['an invalid name', { name: 'a'.repeat(401) }],
+      ['a match key that isn\'t a string', { matchKey: 7 }],
+      ['removed that isn\'t a bool', { removed: 'no' }],
+    ],
+  },
+]) {
+  const collection = path.split('/')[2];
+
+  describe(`households/{h}/${collection}`, () => {
+    test(`002-FR-019: a member reads the household's ${collection}`, async () => {
+      await seedHousehold();
+      await seed({ [path]: data });
+      await assertSucceeds(getDoc(doc(db('member'), path)));
+    });
+
+    test(`002-SC-003: a non-member can't read a household's ${collection}`, async () => {
+      await seedHousehold();
+      await seed({ [path]: data });
+      await assertFails(getDoc(doc(db('stranger'), path)));
+    });
+
+    test(`002-FR-019: a member creates one of the household's ${collection}`, async () => {
+      await seedHousehold();
+      await assertSucceeds(setDoc(doc(db('member'), path), data));
+    });
+
+    test(`002-SC-003: a non-member can't create one of a household's ${collection}`, async () => {
+      await seedHousehold();
+      await assertFails(setDoc(doc(db('stranger'), path), data));
+    });
+
+    for (const [what, fields] of invalid) {
+      test(`a member can't write one of the ${collection} with ${what}`, async () => {
+        await seedHousehold();
+        await assertFails(setDoc(doc(db('member'), path), { ...data, ...fields }));
+      });
+    }
+
+    test(`002-FR-019: a member updates one of the household's ${collection}`, async () => {
+      await seedHousehold();
+      await seed({ [path]: data });
+      await assertSucceeds(updateDoc(doc(db('member'), path), change));
+    });
+
+    test(`002-SC-003: a non-member can't update one of a household's ${collection}`, async () => {
+      await seedHousehold();
+      await seed({ [path]: data });
+      await assertFails(updateDoc(doc(db('stranger'), path), change));
+    });
+
+    test(`the owner deletes one of the ${collection}`, async () => {
+      await seedHousehold();
+      await seed({ [path]: data });
+      await assertSucceeds(deleteDoc(doc(db('owner'), path)));
+    });
+
+    for (const uid of ['admin', 'member']) {
+      test(`an ${uid} can't delete one of the ${collection}`, async () => {
+        await seedHousehold();
+        await seed({ [path]: data });
+        await assertFails(deleteDoc(doc(db(uid), path)));
+      });
+    }
+  });
+}
+
+describe('households/{h}/events', () => {
+  const path = 'households/h1/events/e1';
+  const edit = (uid, fields = {}) => updateDoc(doc(db(uid), path), {
+    note: 'Ate grass',
+    updatedAt: new Date(),
+    editedBy: uid,
+    editedAt: new Date(),
+    ...fields,
+  });
+
+  test('002-FR-019: a member reads the household\'s events', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertSucceeds(getDoc(doc(db('member'), path)));
+  });
+
+  test('002-SC-003: a non-member can\'t read a household\'s events', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(getDoc(doc(db('stranger'), path)));
+  });
+
+  test('002-FR-006: a member logs an event marked as logged by them', async () => {
+    await seedHousehold();
+    await assertSucceeds(setDoc(doc(db('member'), path), event));
+  });
+
+  test('002-FR-006: a member can\'t log an event as logged by someone else', async () => {
+    await seedHousehold();
+    await assertFails(setDoc(doc(db('member'), path), { ...event, loggedBy: 'admin' }));
+  });
+
+  test('002-SC-003: a non-member can\'t log an event in a household', async () => {
+    await seedHousehold();
+    await assertFails(setDoc(doc(db('stranger'), path), { ...event, loggedBy: 'stranger' }));
+  });
+
+  test('a note of 10,000 UTF-16 code units is allowed', async () => {
+    await seedHousehold();
+    await assertSucceeds(setDoc(doc(db('member'), path), { ...event, note: '😀'.repeat(5000) }));
+  });
+
+  test('an event without a note is allowed', async () => {
+    await seedHousehold();
+    const { note, ...withoutNote } = event;
+    await assertSucceeds(setDoc(doc(db('member'), path), withoutNote));
+  });
+
+  for (const [what, fields] of [
+    ['a note of 10,001 UTF-16 code units', { note: `${'😀'.repeat(5000)}a` }],
+    ['a note that isn\'t a string', { note: 7 }],
+    ['a pet id that isn\'t a string', { petId: 7 }],
+    ['a type id that isn\'t a string', { typeId: null }],
+    ['a time that isn\'t a timestamp', { occurredAt: '2026-12-09' }],
+    ['a created time that isn\'t a timestamp', { createdAt: 0 }],
+    ['an updated time that isn\'t a timestamp', { updatedAt: 0 }],
+    ['details that aren\'t a map', { details: [] }],
+    ['an editor', { editedBy: 'member' }],
+    ['an edited time', { editedAt: new Date() }],
+  ]) {
+    test(`a member can't log an event with ${what}`, async () => {
+      await seedHousehold();
+      await assertFails(setDoc(doc(db('member'), path), { ...event, ...fields }));
+    });
+  }
+
+  test('002-FR-006: a member edits another member\'s event, marked as edited by them', async () => {
+    await seedHousehold();
+    await seed({ [path]: { ...event, loggedBy: 'admin' } });
+    await assertSucceeds(edit('member'));
+  });
+
+  test('002-FR-006: an edit can\'t be marked as edited by someone else', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(edit('admin', { editedBy: 'member' }));
+  });
+
+  test('002-FR-006: an edit must say when it was made', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(edit('admin', { editedAt: null }));
+  });
+
+  test('002-FR-006: an edit can\'t be dated after the server\'s time', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(edit('admin', { editedAt: new Date(Date.now() + 60 * 60 * 1000) }));
+  });
+
+  test('002-FR-006: an edit can\'t change who logged the event', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(edit('admin', { loggedBy: 'admin' }));
+  });
+
+  test('an edit can\'t change when the event was created', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(edit('admin', { createdAt: new Date(0) }));
+  });
+
+  test('an edit can\'t make the note longer than 10,000 UTF-16 code units', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(edit('admin', { note: 'a'.repeat(10001) }));
+  });
+
+  test('002-SC-003: a non-member can\'t edit a household\'s event', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(edit('stranger'));
+  });
+
+  test('a member rewrites an event unchanged, as moving records again does', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertSucceeds(setDoc(doc(db('member'), path), event));
+  });
+
+  test('a non-member can\'t rewrite a household\'s event unchanged', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(setDoc(doc(db('stranger'), path), event));
+  });
+
+  test('002-FR-019: a member deletes another member\'s event', async () => {
+    await seedHousehold();
+    await seed({ [path]: { ...event, loggedBy: 'admin' } });
+    await assertSucceeds(deleteDoc(doc(db('member'), path)));
+  });
+
+  test('002-SC-003: a non-member can\'t delete a household\'s event', async () => {
+    await seedHousehold();
+    await seed({ [path]: event });
+    await assertFails(deleteDoc(doc(db('stranger'), path)));
+  });
+});
+
 describe('everything else', () => {
   test('a signed-in caller can\'t read or write an unlisted path', async () => {
     await assertFails(getDoc(doc(db('ana'), 'anything/doc')));
