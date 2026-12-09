@@ -18,3 +18,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T005 | 1 | — | — | — | — | — |
 | T039 | 3 | flutter-lifecycle 1, docs-sync 2, comment-hygiene 1, scope-guard 1 | 3 | 4, 5 | chose to cap the fields in T039 and the Your name field (T018), and new task T040 for the household name | — |
 | T006 | 2 | comment-hygiene 1, docs-sync 3, test-quality 1 | — | — | — | — |
+| T007 | 2 | test-quality 2 | — | — | — | — |

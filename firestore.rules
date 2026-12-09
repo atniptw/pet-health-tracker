@@ -34,6 +34,35 @@ service cloud.firestore {
         && get(memberPath(h, request.auth.uid)).data.role in ['admin', 'owner'];
     }
 
+    function isOwner(h) {
+      return isMember(h) && get(memberPath(h, request.auth.uid)).data.role == 'owner';
+    }
+
+    // The fields an event has however it was written; the note is capped as
+    // the app caps it (research §7).
+    function validEvent(event) {
+      return event.petId is string
+        && event.typeId is string
+        && event.occurredAt is timestamp
+        && event.createdAt is timestamp
+        && event.updatedAt is timestamp
+        && event.details is map
+        && (!('note' in event) || event.note == null
+          || (event.note is string && event.note.size() <= 10000));
+    }
+
+    // An edit keeps who logged the event and when, and records the caller as
+    // its last editor (FR-006).
+    function validEdit() {
+      let event = request.resource.data;
+      return validEvent(event)
+        && event.loggedBy == resource.data.loggedBy
+        && event.createdAt == resource.data.createdAt
+        && event.editedBy == request.auth.uid
+        && event.editedAt is timestamp
+        && event.editedAt <= request.time;
+    }
+
     function isMemberAfter(h) {
       return signedIn() && existsAfter(memberPath(h, request.auth.uid));
     }
@@ -73,6 +102,34 @@ service cloud.firestore {
         allow create, update: if isCaller(uid)
           && validName(request.resource.data.displayName)
           && isMemberAfter(h);
+      }
+
+      match /pets/{petId} {
+        allow read: if isMember(h);
+        allow create, update: if isMember(h)
+          && validName(request.resource.data.name)
+          && request.resource.data.species in ['dog', 'cat', 'other']
+          && request.resource.data.archived is bool;
+        allow delete: if isOwner(h);
+      }
+
+      match /eventTypes/{typeId} {
+        allow read: if isMember(h);
+        allow create, update: if isMember(h)
+          && validName(request.resource.data.name)
+          && request.resource.data.matchKey is string
+          && request.resource.data.removed is bool;
+        allow delete: if isOwner(h);
+      }
+
+      match /events/{eventId} {
+        allow read, delete: if isMember(h);
+        allow create: if isMember(h)
+          && validEvent(request.resource.data)
+          && request.resource.data.loggedBy == request.auth.uid
+          && !request.resource.data.keys().hasAny(['editedBy', 'editedAt']);
+        allow update: if isMember(h)
+          && (request.resource.data == resource.data || validEdit());
       }
     }
   }
