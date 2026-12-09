@@ -43,7 +43,7 @@ Times are Firestore `Timestamp`s, UTC. Ids made on the phone are UUID v4 strings
 | Field | Type | Rules |
 |-------|------|-------|
 | `role` | String | `owner`, `admin` or `member` (FR-009) |
-| `joinedAt` | Timestamp | Set when created |
+| `joinedAt` | Timestamp | `request.time` when created, written as the server's time (user's decision while building T008, 2026-12-09) |
 | `inviteId` | String? | The invite used to join; absent for the household's creator |
 
 - Exactly one membership has `role: owner`, and its uid is the household's `ownerId`.
@@ -63,13 +63,12 @@ Times are Firestore `Timestamp`s, UTC. Ids made on the phone are UUID v4 strings
 | Field | Type | Rules |
 |-------|------|-------|
 | `createdBy` | String | The admin's or owner's uid |
-| `createdAt` | Timestamp | `request.time` when created |
-| `expiresAt` | Timestamp | `createdAt` + 15 minutes |
+| `createdAt` | Timestamp | `request.time` when created, written as the server's time; the invite expires 15 minutes after it. A client can't write the server's time plus 15 minutes, so no expiry is stored (user's decision while building T008, 2026-12-09) |
 | `status` | String | `pending`, `used` or `cancelled` |
 | `usedBy` | String? | The joiner's uid once used |
 
 - `token` is 128 random bits, base64url (research §6).
-- States: **pending** → **used** (once, by joining) or **cancelled** (by an admin or the owner). A pending invite past `expiresAt` is **expired**. Its document isn't changed, but joining with it is refused.
+- States: **pending** → **used** (once, by joining) or **cancelled** (by an admin or the owner). A pending invite 15 minutes or more after its `createdAt` is **expired**. Its document isn't changed, but joining with it is refused.
 - The QR code holds `pht-join:{householdId}:{token}`.
 
 ## Pet: `households/{h}/pets/{petId}`
@@ -108,7 +107,7 @@ The SQLite pets, events and custom types are deleted once they have been moved i
 ## Dart types
 
 In `lib/domain/`, pure Dart like 001's:
-- `Person` (`uid`, `displayName`), `Household` (`id`, `name`, `ownerId`), `Membership` (`uid`, `role`), `Member` (`uid`, `displayName`, `role`: a membership with its name, for the members list, FR-011), `Role` (`owner`, `admin`, `member`) with what each level may do (FR-009), and `Invite` (`token`, `householdId`, `expiresAt`, `status`).
+- `Person` (`uid`, `displayName`), `Household` (`id`, `name`, `ownerId`), `Membership` (`uid`, `role`), `Member` (`uid`, `displayName`, `role`: a membership with its name, for the members list, FR-011), `Role` (`owner`, `admin`, `member`) with what each level may do (FR-009), and `Invite` (`token`, `householdId`, `expiresAt`, `status`), whose `expiresAt` is the document's `createdAt` + 15 minutes.
 - `MedicalEvent` gains `loggedBy`, `editedBy` and `editedAt`, null for events stored on the phone.
 - `customTypeId(matchKey)` (research §5) and `InviteCode` parsing and writing of `pht-join:` codes.
 

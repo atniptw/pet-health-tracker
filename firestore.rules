@@ -63,6 +63,32 @@ service cloud.firestore {
         && event.editedAt <= request.time;
     }
 
+    function invitePath(h, token) {
+      return /databases/$(database)/documents/households/$(h)/invites/$(token);
+    }
+
+    // An invite can be used for 15 minutes after it is made (research §6).
+    function unexpired(invite) {
+      return request.time < invite.createdAt + duration.value(15, 'm');
+    }
+
+    // Invite [token] was pending and unexpired before this batch, and the
+    // batch marks it used by the caller.
+    function usesInvite(h, token) {
+      let before = get(invitePath(h, token)).data;
+      let after = getAfter(invitePath(h, token)).data;
+      return before.status == 'pending'
+        && unexpired(before)
+        && after.status == 'used'
+        && after.usedBy == request.auth.uid;
+    }
+
+    // A membership being created has only [fields], and joins now.
+    function newMembership(fields) {
+      return request.resource.data.keys().hasOnly(fields)
+        && request.resource.data.joinedAt == request.time;
+    }
+
     function isMemberAfter(h) {
       return signedIn() && existsAfter(memberPath(h, request.auth.uid));
     }
@@ -91,10 +117,46 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if isMember(h);
         allow create: if isCaller(uid)
+          && newMembership(['role', 'joinedAt'])
           && request.resource.data.role == 'owner'
           && !exists(householdPath(h))
           && existsAfter(householdPath(h))
           && getAfter(householdPath(h)).data.ownerId == uid;
+        allow create: if isCaller(uid)
+          && newMembership(['role', 'joinedAt', 'inviteId'])
+          && request.resource.data.role == 'member'
+          && request.resource.data.inviteId is string
+          && usesInvite(h, request.resource.data.inviteId);
+      }
+
+      match /invites/{token} {
+        allow get: if signedIn();
+        allow list: if isAdmin(h);
+        allow create: if isAdmin(h)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time
+          && !('expiresAt' in request.resource.data);
+        allow update: if resource.data.status == 'pending'
+          && (cancels(h) || marksUsed(h));
+        allow delete: if isOwner(h);
+
+        function cancels(h) {
+          return isAdmin(h)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'cancelled';
+        }
+
+        // The joiner's side of joining: their membership is new in this batch.
+        function marksUsed(h) {
+          return signedIn()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'usedBy'])
+            && request.resource.data.status == 'used'
+            && request.resource.data.usedBy == request.auth.uid
+            && unexpired(resource.data)
+            && !exists(memberPath(h, request.auth.uid))
+            && existsAfter(memberPath(h, request.auth.uid));
+        }
       }
 
       match /names/{uid} {
