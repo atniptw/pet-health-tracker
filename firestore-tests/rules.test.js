@@ -10,9 +10,12 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  serverTimestamp,
   setDoc,
   setLogLevel,
   updateDoc,
@@ -77,7 +80,7 @@ function createHousehold(firestore, uid, { household = {}, membership = {} } = {
   });
   batch.set(doc(firestore, `households/new/members/${uid}`), {
     role: 'owner',
-    joinedAt: new Date(),
+    joinedAt: serverTimestamp(),
     ...membership,
   });
   return batch.commit();
@@ -195,6 +198,14 @@ describe('households/{h}', () => {
     await assertFails(createHousehold(db('ana'), 'ana', { membership: { role: 'admin' } }));
   });
 
+  test('a household\'s creator can\'t date their membership by the phone\'s clock', async () => {
+    await assertFails(createHousehold(db('ana'), 'ana', { membership: { joinedAt: new Date() } }));
+  });
+
+  test('a household\'s creator can\'t add other fields to their membership', async () => {
+    await assertFails(createHousehold(db('ana'), 'ana', { membership: { inviteId: 'i1' } }));
+  });
+
   test('a household can\'t be created with an invalid name', async () => {
     await assertFails(createHousehold(db('ana'), 'ana', { household: { name: '' } }));
   });
@@ -249,7 +260,7 @@ describe('households/{h}/members/{uid}', () => {
     await seedHousehold();
     await assertFails(setDoc(doc(db('stranger'), 'households/h1/members/stranger'), {
       role: 'owner',
-      joinedAt: new Date(),
+      joinedAt: serverTimestamp(),
     }));
   });
 
@@ -257,7 +268,7 @@ describe('households/{h}/members/{uid}', () => {
     await seed({ 'households/h1': { name: 'Home', ownerId: 'ana', createdAt: new Date() } });
     await assertFails(setDoc(doc(db('ana'), 'households/h1/members/ana'), {
       role: 'owner',
-      joinedAt: new Date(),
+      joinedAt: serverTimestamp(),
     }));
   });
 
@@ -265,8 +276,8 @@ describe('households/{h}/members/{uid}', () => {
     const firestore = db('ana');
     const batch = writeBatch(firestore);
     batch.set(doc(firestore, 'households/new'), { name: 'Home', ownerId: 'ana', createdAt: new Date() });
-    batch.set(doc(firestore, 'households/new/members/ana'), { role: 'owner', joinedAt: new Date() });
-    batch.set(doc(firestore, 'households/new/members/ben'), { role: 'owner', joinedAt: new Date() });
+    batch.set(doc(firestore, 'households/new/members/ana'), { role: 'owner', joinedAt: serverTimestamp() });
+    batch.set(doc(firestore, 'households/new/members/ben'), { role: 'owner', joinedAt: serverTimestamp() });
     await assertFails(batch.commit());
   });
 });
@@ -288,7 +299,7 @@ describe('households/{h}/names/{uid}', () => {
     const firestore = db('ana');
     const batch = writeBatch(firestore);
     batch.set(doc(firestore, 'households/new'), { name: 'Home', ownerId: 'ana', createdAt: new Date() });
-    batch.set(doc(firestore, 'households/new/members/ana'), { role: 'owner', joinedAt: new Date() });
+    batch.set(doc(firestore, 'households/new/members/ana'), { role: 'owner', joinedAt: serverTimestamp() });
     batch.set(doc(firestore, 'households/new/names/ana'), { displayName: 'Ana' });
     await assertSucceeds(batch.commit());
   });
@@ -335,6 +346,272 @@ describe('households/{h}/names/{uid}', () => {
     await seedHousehold();
     await seed({ 'households/h1/names/member': { displayName: 'Cy' } });
     await assertFails(updateDoc(doc(db('member'), 'households/h1/names/member'), { displayName: 7 }));
+  });
+});
+
+const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60 * 1000);
+
+// Invite t1 in household h1, made by 'admin' a minute ago.
+function seedInvite(fields = {}) {
+  return seed({
+    'households/h1/invites/t1': {
+      createdBy: 'admin',
+      createdAt: minutesAgo(1),
+      status: 'pending',
+      ...fields,
+    },
+  });
+}
+
+// The batch the app writes to join household h1 with invite t1. `invite: null`
+// leaves the invite unchanged.
+function join(uid, { invite = {}, membership = {} } = {}) {
+  const firestore = db(uid);
+  const batch = writeBatch(firestore);
+  if (invite !== null) {
+    batch.update(doc(firestore, 'households/h1/invites/t1'), {
+      status: 'used',
+      usedBy: uid,
+      ...invite,
+    });
+  }
+  batch.set(doc(firestore, `households/h1/members/${uid}`), {
+    role: 'member',
+    joinedAt: serverTimestamp(),
+    inviteId: 't1',
+    ...membership,
+  });
+  batch.set(doc(firestore, `households/h1/names/${uid}`), { displayName: 'Di' });
+  batch.set(doc(firestore, `people/${uid}`), { displayName: 'Di', households: ['h1'] });
+  return batch.commit();
+}
+
+describe('households/{h}/invites/{token}', () => {
+  const path = 'households/h1/invites/t1';
+  const invite = (uid) => ({ createdBy: uid, createdAt: serverTimestamp(), status: 'pending' });
+
+  for (const role of ['admin', 'owner']) {
+    test(`002-FR-004: an ${role} creates an invite`, async () => {
+      await seedHousehold();
+      await assertSucceeds(setDoc(doc(db(role), path), invite(role)));
+    });
+  }
+
+  test('002-FR-004: a member can\'t create an invite', async () => {
+    await seedHousehold();
+    await assertFails(setDoc(doc(db('member'), path), invite('member')));
+  });
+
+  test('002-SC-003: a non-member can\'t create an invite', async () => {
+    await seedHousehold();
+    await assertFails(setDoc(doc(db('stranger'), path), invite('stranger')));
+  });
+
+  for (const [what, fields] of [
+    ['as made by someone else', { createdBy: 'owner' }],
+    ['that isn\'t pending', { status: 'used' }],
+    ['made at the phone\'s time, not the server\'s', { createdAt: new Date() }],
+    ['with a stored expiry', { expiresAt: new Date(Date.now() + 60 * 60 * 1000) }],
+  ]) {
+    test(`002-FR-004: an admin can't create an invite ${what}`, async () => {
+      await seedHousehold();
+      await assertFails(setDoc(doc(db('admin'), path), { ...invite('admin'), ...fields }));
+    });
+  }
+
+  test('anyone signed in gets an invite by its token', async () => {
+    await seedInvite();
+    await assertSucceeds(getDoc(doc(db('stranger'), path)));
+  });
+
+  test('a signed-out caller can\'t get an invite', async () => {
+    await seedInvite();
+    await assertFails(getDoc(doc(signedOut(), path)));
+  });
+
+  for (const role of ['admin', 'owner']) {
+    test(`an ${role} lists the household's invites`, async () => {
+      await seedHousehold();
+      await seedInvite();
+      await assertSucceeds(getDocs(collection(db(role), 'households/h1/invites')));
+    });
+  }
+
+  for (const uid of ['member', 'stranger']) {
+    test(`a ${uid} can't list a household's invites`, async () => {
+      await seedHousehold();
+      await seedInvite();
+      await assertFails(getDocs(collection(db(uid), 'households/h1/invites')));
+    });
+  }
+
+  for (const role of ['admin', 'owner']) {
+    test(`002-FR-004: an ${role} cancels a pending invite`, async () => {
+      await seedHousehold();
+      await seedInvite();
+      await assertSucceeds(updateDoc(doc(db(role), path), { status: 'cancelled' }));
+    });
+  }
+
+  test('002-FR-004: a member can\'t cancel an invite', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(updateDoc(doc(db('member'), path), { status: 'cancelled' }));
+  });
+
+  test('002-FR-004: an admin can\'t cancel a used invite', async () => {
+    await seedHousehold();
+    await seedInvite({ status: 'used', usedBy: 'stranger' });
+    await assertFails(updateDoc(doc(db('admin'), path), { status: 'cancelled' }));
+  });
+
+  test('002-FR-004: an admin can\'t mark an invite used', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(updateDoc(doc(db('admin'), path), { status: 'used' }));
+  });
+
+  test('a cancel can\'t change anything but the status', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(updateDoc(doc(db('admin'), path), { status: 'cancelled', createdBy: 'owner' }));
+  });
+
+  test('the owner deletes an invite', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertSucceeds(deleteDoc(doc(db('owner'), path)));
+  });
+
+  test('an admin can\'t delete an invite', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(deleteDoc(doc(db('admin'), path)));
+  });
+});
+
+describe('joining a household', () => {
+  test('002-FR-004: a person joins with a pending invite as a member', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertSucceeds(join('stranger'));
+  });
+
+  test('002-FR-004: a person can\'t join with a used invite', async () => {
+    await seedHousehold();
+    await seedInvite({ status: 'used', usedBy: 'ben' });
+    await assertFails(join('stranger'));
+  });
+
+  test('002-FR-004: a person can\'t join with a cancelled invite', async () => {
+    await seedHousehold();
+    await seedInvite({ status: 'cancelled' });
+    await assertFails(join('stranger'));
+  });
+
+  test('002-FR-004: a person can\'t join with an invite made 15 minutes ago', async () => {
+    await seedHousehold();
+    await seedInvite({ createdAt: minutesAgo(15) });
+    await assertFails(join('stranger'));
+  });
+
+  test('a person joins with an invite made 14 minutes ago', async () => {
+    await seedHousehold();
+    await seedInvite({ createdAt: minutesAgo(14) });
+    await assertSucceeds(join('stranger'));
+  });
+
+  test('a person can\'t join with a token that is an invite only in another household', async () => {
+    await seedHousehold();
+    await seed({
+      'households/h2/invites/t1': { createdBy: 'x', createdAt: minutesAgo(1), status: 'pending' },
+    });
+    await assertFails(join('stranger'));
+  });
+
+  for (const role of ['admin', 'owner']) {
+    test(`002-FR-004: a person can't join as an ${role}`, async () => {
+      await seedHousehold();
+      await seedInvite();
+      await assertFails(join('stranger', { membership: { role } }));
+    });
+  }
+
+  test('a person can\'t join without marking the invite used', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(join('stranger', { invite: null }));
+  });
+
+  test('a person can\'t mark the invite used by someone else', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(join('stranger', { invite: { usedBy: 'ben' } }));
+  });
+
+  test('a joiner can\'t change anything else on the invite', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(join('stranger', { invite: { createdAt: new Date() } }));
+  });
+
+  test('a person can\'t mark an invite used without joining', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(updateDoc(doc(db('stranger'), 'households/h1/invites/t1'), {
+      status: 'used',
+      usedBy: 'stranger',
+    }));
+  });
+
+  test('002-FR-004: a member can\'t use up an invite', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(updateDoc(doc(db('member'), 'households/h1/invites/t1'), {
+      status: 'used',
+      usedBy: 'member',
+    }));
+  });
+
+  test('a member\'s join batch can\'t rewrite their existing membership', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(join('member'));
+  });
+
+  test('002-FR-004: an invite can\'t add anyone but the person using it', async () => {
+    await seedHousehold();
+    await seedInvite();
+    const firestore = db('stranger');
+    const batch = writeBatch(firestore);
+    batch.update(doc(firestore, 'households/h1/invites/t1'), { status: 'used', usedBy: 'stranger' });
+    for (const uid of ['stranger', 'ben']) {
+      batch.set(doc(firestore, `households/h1/members/${uid}`), {
+        role: 'member',
+        joinedAt: serverTimestamp(),
+        inviteId: 't1',
+      });
+    }
+    await assertFails(batch.commit());
+  });
+
+  test('a joiner can\'t date their membership by the phone\'s clock', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(join('stranger', { membership: { joinedAt: new Date() } }));
+  });
+
+  test('a joiner can\'t add other fields to their membership', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await assertFails(join('stranger', { membership: { nickname: 'Di' } }));
+  });
+
+  test('a former member rejoining rewrites their name', async () => {
+    await seedHousehold();
+    await seedInvite();
+    await seed({ 'households/h1/names/stranger': { displayName: 'Dee' } });
+    await assertSucceeds(join('stranger'));
   });
 });
 

@@ -29,7 +29,7 @@ Terms:
 | Action | Allowed when |
 |--------|--------------|
 | read | member of h |
-| create | as the household's creator: `uid` is the caller, role `owner`, and the household is created in the same batch with `ownerId` the caller. As a joiner: `uid` is the caller, not already a member, role `member`, `inviteId` names an invite in h that is `pending` before the batch, before its `expiresAt`, and `used` by the caller after it (FR-004) |
+| create | only `role`, `joinedAt` and, for a joiner, `inviteId`, with `joinedAt` `request.time` (user's decision while building T008, 2026-12-09). As the household's creator: `uid` is the caller, role `owner`, and the household is created in the same batch with `ownerId` the caller. As a joiner: `uid` is the caller, not already a member, role `member`, `inviteId` names an invite in h that is `pending` before the batch, less than 15 minutes after its `createdAt`, and `used` by the caller after it (FR-004) |
 | update | owner of h, changing another member's role between `member` and `admin` (FR-009); or as part of a handover (see the household's update) |
 | delete | the caller's own membership, if not the owner (leave, FR-013, FR-014); an admin removing a `member` (FR-013); the owner removing anyone but themself (FR-013); the owner deleting their own membership after the household document is gone (research §13) |
 
@@ -48,8 +48,8 @@ Terms:
 |--------|--------------|
 | get | signed in (only someone holding the token can name the document) |
 | list | admin of h |
-| create | admin of h; `createdBy` is the caller; `status` `pending`; `createdAt` is `request.time`; `expiresAt` is `request.time` + 15 minutes |
-| update | admin of h, changing `status` from `pending` to `cancelled` (FR-004); or a joiner, changing only `status` from `pending` to `used` and `usedBy` to themself, before `expiresAt`, with their membership created in the same batch |
+| create | admin of h; `createdBy` is the caller; `status` `pending`; `createdAt` is `request.time`; no `expiresAt` (the invite expires 15 minutes after `createdAt`, user's decision while building T008, 2026-12-09) |
+| update | admin of h, changing `status` from `pending` to `cancelled` (FR-004); or a joiner, changing only `status` from `pending` to `used` and `usedBy` to themself, less than 15 minutes after `createdAt`, with their membership created in the same batch |
 | delete | owner of h (household deletion) |
 
 ## `households/{h}/pets/{petId}`

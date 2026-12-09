@@ -37,7 +37,7 @@ The choices Claude made in the earlier autonomous runs, where it would otherwise
 
 ## Project state
 
-Flutter app (package `pet_health_tracker`, org `com.pootzandboogie` (Pootz&Boogie, the author's hobby-project label), iOS + Android only), in its rebuild period (constitution, principle III). The app is the medical event log from spec 001 (`lib/app.dart`), stored on the phone in SQLite, and the Firestore rules, which the app doesn't use yet, allow a person's own `people` document, reading, creating and renaming a household, its creator's owner membership, members' names (002 T006), and members' pets, custom event types and events, with who logged and last edited each event (002 T007), and deny everything else. The app before the rebuild is tagged `pre-rebuild`. Crashlytics reports crashes from release builds.
+Flutter app (package `pet_health_tracker`, org `com.pootzandboogie` (Pootz&Boogie, the author's hobby-project label), iOS + Android only), in its rebuild period (constitution, principle III). The app is the medical event log from spec 001 (`lib/app.dart`), stored on the phone in SQLite, and the Firestore rules, which the app doesn't use yet, allow a person's own `people` document, reading, creating and renaming a household, its creator's owner membership, members' names (002 T006), and members' pets, custom event types and events, with who logged and last edited each event (002 T007), invites, and joining a household with one (002 T008), and deny everything else. The app before the rebuild is tagged `pre-rebuild`. Crashlytics reports crashes from release builds.
 
 ## CI
 
