@@ -89,6 +89,10 @@ service cloud.firestore {
         && request.resource.data.joinedAt == request.time;
     }
 
+    function roleAfter(h, uid) {
+      return getAfter(memberPath(h, uid)).data.role;
+    }
+
     function isMemberAfter(h) {
       return signedIn() && existsAfter(memberPath(h, request.auth.uid));
     }
@@ -113,6 +117,14 @@ service cloud.firestore {
       allow update: if isAdmin(h)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
         && validName(request.resource.data.name);
+      // A handover: the new owner's role becomes owner and the caller's admin
+      // in the same batch (FR-014).
+      allow update: if isOwner(h)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerId'])
+        && request.resource.data.ownerId != request.auth.uid
+        && roleAfter(h, request.resource.data.ownerId) == 'owner'
+        && roleAfter(h, request.auth.uid) == 'admin';
+      allow delete: if isOwner(h);
 
       match /members/{uid} {
         allow read: if isMember(h);
@@ -127,6 +139,30 @@ service cloud.firestore {
           && request.resource.data.role == 'member'
           && request.resource.data.inviteId is string
           && usesInvite(h, request.resource.data.inviteId);
+        allow update: if isOwner(h)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && (changesLevel(h, uid) || handsOver(h, uid));
+        allow delete: if (isCaller(uid) && resource.data.role != 'owner')
+          || (isAdmin(h) && resource.data.role == 'member')
+          || (isOwner(h) && uid != request.auth.uid)
+          || (isCaller(uid) && !existsAfter(householdPath(h)));
+
+        // The owner makes a member an admin or an admin a member (FR-009).
+        function changesLevel(h, uid) {
+          return uid != request.auth.uid
+            && resource.data.role in ['member', 'admin']
+            && request.resource.data.role in ['member', 'admin'];
+        }
+
+        // The roles in a handover, with the household's ownerId changed to
+        // the new owner in the same batch (FR-014).
+        function handsOver(h, uid) {
+          let newOwner = getAfter(householdPath(h)).data.ownerId;
+          return newOwner != request.auth.uid
+            && roleAfter(h, newOwner) == 'owner'
+            && roleAfter(h, request.auth.uid) == 'admin'
+            && (uid == newOwner || uid == request.auth.uid);
+        }
       }
 
       match /invites/{token} {
@@ -164,6 +200,7 @@ service cloud.firestore {
         allow create, update: if isCaller(uid)
           && validName(request.resource.data.displayName)
           && isMemberAfter(h);
+        allow delete: if isCaller(uid) || isOwner(h);
       }
 
       match /pets/{petId} {
