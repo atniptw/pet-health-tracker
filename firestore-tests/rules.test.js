@@ -282,6 +282,235 @@ describe('households/{h}/members/{uid}', () => {
   });
 });
 
+const article = (role) => `${role === 'admin' ? 'an' : 'a'} ${role}`;
+
+// The batch the owner writes to hand household h1 to `to`. Fields given for a
+// part (`{ ... }`) are added to it or override its defaults; `null` leaves the
+// part out.
+function handOver(from, to, { household = {}, newOwner = {}, oldOwner = {} } = {}) {
+  const firestore = db(from);
+  const batch = writeBatch(firestore);
+  if (household !== null) {
+    batch.update(doc(firestore, 'households/h1'), { ownerId: to, ...household });
+  }
+  if (newOwner !== null) {
+    batch.update(doc(firestore, `households/h1/members/${to}`), { role: 'owner', ...newOwner });
+  }
+  if (oldOwner !== null) {
+    batch.update(doc(firestore, `households/h1/members/${from}`), { role: 'admin', ...oldOwner });
+  }
+  return batch.commit();
+}
+
+describe('changing levels and handing over', () => {
+  const member = (uid) => `households/h1/members/${uid}`;
+
+  test('002-FR-009: the owner makes a member an admin', async () => {
+    await seedHousehold();
+    await assertSucceeds(updateDoc(doc(db('owner'), member('member')), { role: 'admin' }));
+  });
+
+  test('002-FR-009: the owner makes an admin a member', async () => {
+    await seedHousehold();
+    await assertSucceeds(updateDoc(doc(db('owner'), member('admin')), { role: 'member' }));
+  });
+
+  test('002-FR-010: an admin can\'t change a member\'s level', async () => {
+    await seedHousehold();
+    await assertFails(updateDoc(doc(db('admin'), member('member')), { role: 'admin' }));
+  });
+
+  test('002-FR-010: a member can\'t make themself an admin', async () => {
+    await seedHousehold();
+    await assertFails(updateDoc(doc(db('member'), member('member')), { role: 'admin' }));
+  });
+
+  test('002-FR-014: the owner can\'t make a member an owner without handing over', async () => {
+    await seedHousehold();
+    await assertFails(updateDoc(doc(db('owner'), member('member')), { role: 'owner' }));
+  });
+
+  test('002-FR-014: the owner can\'t change their own level without handing over', async () => {
+    await seedHousehold();
+    await assertFails(updateDoc(doc(db('owner'), member('owner')), { role: 'admin' }));
+  });
+
+  test('a level change can\'t change anything but the level', async () => {
+    await seedHousehold();
+    await assertFails(updateDoc(doc(db('owner'), member('member')), {
+      role: 'admin',
+      joinedAt: new Date(0),
+    }));
+  });
+
+  for (const to of ['admin', 'member']) {
+    test(`002-FR-014: the owner hands the household to ${article(to)}, becoming an admin`, async () => {
+      await seedHousehold();
+      await assertSucceeds(handOver('owner', to));
+    });
+  }
+
+  for (const part of ['household', 'newOwner', 'oldOwner']) {
+    test(`002-FR-014: a handover without its ${part} change is refused`, async () => {
+      await seedHousehold();
+      await assertFails(handOver('owner', 'member', { [part]: null }));
+    });
+  }
+
+  test('002-FR-014: a handover leaving the former owner a member is refused', async () => {
+    await seedHousehold();
+    await assertFails(handOver('owner', 'member', { oldOwner: { role: 'member' } }));
+  });
+
+  test('002-FR-014: a handover can\'t name one member owner and make another the owner', async () => {
+    await seedHousehold();
+    await assertFails(handOver('owner', 'member', { household: { ownerId: 'admin' } }));
+  });
+
+  test('002-FR-014: the owner can\'t hand the household to someone outside it', async () => {
+    await seedHousehold();
+    await assertFails(handOver('owner', 'stranger', { newOwner: null }));
+  });
+
+  test('002-FR-010: an admin can\'t take the household over', async () => {
+    await seedHousehold();
+    const firestore = db('admin');
+    const batch = writeBatch(firestore);
+    batch.update(doc(firestore, 'households/h1'), { ownerId: 'admin' });
+    batch.update(doc(firestore, member('admin')), { role: 'owner' });
+    batch.update(doc(firestore, member('owner')), { role: 'admin' });
+    await assertFails(batch.commit());
+  });
+
+  test('002-FR-014: a handover can\'t make a third member an owner too', async () => {
+    await seedHousehold();
+    const firestore = db('owner');
+    const batch = writeBatch(firestore);
+    batch.update(doc(firestore, 'households/h1'), { ownerId: 'member' });
+    batch.update(doc(firestore, member('member')), { role: 'owner' });
+    batch.update(doc(firestore, member('owner')), { role: 'admin' });
+    batch.update(doc(firestore, member('admin')), { role: 'owner' });
+    await assertFails(batch.commit());
+  });
+
+  test('a handover can\'t also rename the household', async () => {
+    await seedHousehold();
+    await assertFails(handOver('owner', 'member', { household: { name: 'Mine' } }));
+  });
+});
+
+describe('leaving and removing', () => {
+  const member = (uid) => `households/h1/members/${uid}`;
+
+  for (const uid of ['admin', 'member']) {
+    test(`002-FR-013: ${article(uid)} leaves the household`, async () => {
+      await seedHousehold();
+      await assertSucceeds(deleteDoc(doc(db(uid), member(uid))));
+    });
+  }
+
+  test('002-FR-014: the owner can\'t leave the household', async () => {
+    await seedHousehold();
+    await assertFails(deleteDoc(doc(db('owner'), member('owner'))));
+  });
+
+  test('002-FR-013: an admin removes a member', async () => {
+    await seedHousehold();
+    await assertSucceeds(deleteDoc(doc(db('admin'), member('member'))));
+  });
+
+  test('002-FR-013: an admin can\'t remove another admin', async () => {
+    await seedHousehold();
+    await seed({ [member('admin2')]: { role: 'admin', joinedAt: new Date(), inviteId: 'i3' } });
+    await assertFails(deleteDoc(doc(db('admin'), member('admin2'))));
+  });
+
+  test('002-FR-013: an admin can\'t remove the owner', async () => {
+    await seedHousehold();
+    await assertFails(deleteDoc(doc(db('admin'), member('owner'))));
+  });
+
+  test('002-FR-010: a member can\'t remove another member', async () => {
+    await seedHousehold();
+    await seed({ [member('member2')]: { role: 'member', joinedAt: new Date(), inviteId: 'i3' } });
+    await assertFails(deleteDoc(doc(db('member'), member('member2'))));
+  });
+
+  for (const uid of ['admin', 'member']) {
+    test(`002-FR-013: the owner removes ${article(uid)}`, async () => {
+      await seedHousehold();
+      await assertSucceeds(deleteDoc(doc(db('owner'), member(uid))));
+    });
+  }
+
+  test('002-SC-003: a non-member can\'t remove a member', async () => {
+    await seedHousehold();
+    await assertFails(deleteDoc(doc(db('stranger'), member('member'))));
+  });
+});
+
+describe('deleting a household', () => {
+  test('002-FR-015: the owner deletes the household, then their own membership', async () => {
+    await seedHousehold();
+    await seed({ 'households/h1/names/member': { displayName: 'Cy' } });
+    const firestore = db('owner');
+    await assertSucceeds(deleteDoc(doc(firestore, 'households/h1/names/member')));
+    await assertSucceeds(deleteDoc(doc(firestore, 'households/h1/members/member')));
+    await assertSucceeds(deleteDoc(doc(firestore, 'households/h1/members/admin')));
+    await assertSucceeds(deleteDoc(doc(firestore, 'households/h1')));
+    await assertSucceeds(deleteDoc(doc(firestore, 'households/h1/members/owner')));
+  });
+
+  test('002-FR-015: the owner deletes the household and their membership in one batch', async () => {
+    await seedHousehold();
+    const firestore = db('owner');
+    const batch = writeBatch(firestore);
+    batch.delete(doc(firestore, 'households/h1'));
+    batch.delete(doc(firestore, 'households/h1/members/owner'));
+    await assertSucceeds(batch.commit());
+  });
+
+  test('a person can\'t delete someone else\'s membership once the household is gone', async () => {
+    await seedHousehold();
+    await env.withSecurityRulesDisabled((context) => deleteDoc(doc(context.firestore(), 'households/h1')));
+    await assertFails(deleteDoc(doc(db('stranger'), 'households/h1/members/owner')));
+  });
+
+  test('002-FR-010: an admin can\'t delete the household', async () => {
+    await seedHousehold();
+    await assertFails(deleteDoc(doc(db('admin'), 'households/h1')));
+  });
+
+  test('002-SC-003: a non-member can\'t delete a household', async () => {
+    await seedHousehold();
+    await assertFails(deleteDoc(doc(db('stranger'), 'households/h1')));
+  });
+
+  test('the owner deletes a member\'s name', async () => {
+    await seedHousehold();
+    await seed({ 'households/h1/names/member': { displayName: 'Cy' } });
+    await assertSucceeds(deleteDoc(doc(db('owner'), 'households/h1/names/member')));
+  });
+
+  test('an admin can\'t delete a member\'s name', async () => {
+    await seedHousehold();
+    await seed({ 'households/h1/names/member': { displayName: 'Cy' } });
+    await assertFails(deleteDoc(doc(db('admin'), 'households/h1/names/member')));
+  });
+
+  test('a person deletes their own name in a household they have left', async () => {
+    await seedHousehold();
+    await seed({ 'households/h1/names/stranger': { displayName: 'Di' } });
+    await assertSucceeds(deleteDoc(doc(db('stranger'), 'households/h1/names/stranger')));
+  });
+
+  test('a person can\'t delete someone else\'s name in a household they have left', async () => {
+    await seedHousehold();
+    await seed({ 'households/h1/names/member': { displayName: 'Cy' } });
+    await assertFails(deleteDoc(doc(db('stranger'), 'households/h1/names/member')));
+  });
+});
+
 describe('households/{h}/names/{uid}', () => {
   test('002-FR-017: a member reads the members\' names', async () => {
     await seedHousehold();
