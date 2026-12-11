@@ -43,7 +43,8 @@ class MedicalEvent {
   /// phone.
   final String? editedBy;
 
-  /// When [editedBy] last edited it, in UTC; null when [editedBy] is.
+  /// The server's time when [editedBy] last edited it, in UTC; null when
+  /// [editedBy] is, and until the edit reaches the server.
   final DateTime? editedAt;
 
   @override

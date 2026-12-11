@@ -38,8 +38,8 @@ class HouseholdEventTypeRepository implements EventTypeRepository {
 
   @override
   Future<EventType> byId(String id) async {
-    final builtIn = types.builtInTypeWithId(id);
-    if (builtIn != null) return builtIn;
+    final known = types.builtInTypeWithId(id) ?? _custom.where((type) => type.id == id).firstOrNull;
+    if (known != null) return known;
     final doc = await _types.doc(id).get();
     if (!doc.exists) throw StateError('No event type with this id');
     return _fromDoc(doc);

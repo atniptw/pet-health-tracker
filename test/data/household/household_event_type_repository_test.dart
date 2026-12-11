@@ -157,6 +157,14 @@ void main() {
       );
     });
 
+    test('a custom type already loaded is answered without reading it again', () async {
+      await save(NewTypeName('Ear shaking'));
+      await repo.watchCustom().first;
+      await firestore.doc('households/h1/eventTypes/$earShaking').delete();
+
+      expect((await repo.byId(earShaking)).name, 'Ear shaking');
+    });
+
     test('throws StateError for an unknown id', () async {
       await expectLater(repo.byId('nothing'), throwsStateError);
     });
