@@ -4,14 +4,9 @@ import 'package:pet_health_tracker/domain/person.dart';
 void main() {
   group('Person', () {
     test('people with the same fields are equal', () {
-      expect(
-        const Person(uid: 'u1', displayName: 'Sam'),
-        const Person(uid: 'u1', displayName: 'Sam'),
-      );
-      expect(
-        const Person(uid: 'u1', displayName: 'Sam').hashCode,
-        const Person(uid: 'u1', displayName: 'Sam').hashCode,
-      );
+      const sam = Person(uid: 'u1', displayName: 'Sam');
+      expect(sam, Person(uid: sam.uid, displayName: sam.displayName));
+      expect(sam.hashCode, Person(uid: sam.uid, displayName: sam.displayName).hashCode);
     });
 
     test('people differing in any field are not equal', () {
