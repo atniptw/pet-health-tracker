@@ -2,8 +2,8 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../domain/built_in_event_types.dart';
 import '../../domain/event_type.dart';
-import '../../domain/names.dart';
 import '../repositories.dart';
+import '../type_matching.dart' as types;
 import 'change_signal.dart';
 
 /// [EventTypeRepository] on the app's SQLite database: built-in types from
@@ -27,30 +27,23 @@ class LocalEventTypeRepository implements EventTypeRepository {
   /// Every custom type, removed or not, by name.
   List<EventType> _custom = const [];
 
-  static final _compareByName = byName<EventType>(name: (type) => type.name, id: (type) => type.id);
+  @override
+  Stream<List<EventType>> watchOffered() => _changes.watch(() async => types.offeredTypes(_custom));
 
   @override
-  Stream<List<EventType>> watchOffered() =>
-      _changes.watch(() async => [...builtInEventTypes, ..._offeredCustom()]);
-
-  @override
-  Stream<List<EventType>> watchCustom() => _changes.watch(() async => _offeredCustom());
+  Stream<List<EventType>> watchCustom() => _changes.watch(() async => types.shownCustom(_custom));
 
   @override
   Future<EventType> byId(String id) async {
-    for (final type in builtInEventTypes) {
-      if (type.id == id) return type;
-    }
+    final builtIn = types.builtInTypeWithId(id);
+    if (builtIn != null) return builtIn;
     final rows = await _db.query('event_types', where: 'id = ?', whereArgs: [id]);
     if (rows.isEmpty) throw StateError('No event type with this id');
     return _fromRow(rows.single);
   }
 
   @override
-  EventType? match(String typed) {
-    final key = matchKey(typed);
-    return _withKey(builtInEventTypes, key) ?? _withKey(_custom, key);
-  }
+  EventType? match(String typed) => types.typeMatching(typed, _custom);
 
   @override
   Future<void> remove(String customId) async {
@@ -73,16 +66,8 @@ class LocalEventTypeRepository implements EventTypeRepository {
     }
   }
 
-  /// The detail questions of the type [choice] names; none for a typed name
-  /// matching no type, since a new custom type has none.
-  Future<List<DetailQuestion>> questionsFor(TypeChoice choice) async {
-    switch (choice) {
-      case ExistingType(:final typeId):
-        return (await byId(typeId)).questions;
-      case NewTypeName(:final name):
-        return match(name)?.questions ?? const [];
-    }
-  }
+  /// The detail questions of the type [choice] names.
+  Future<List<DetailQuestion>> questionsFor(TypeChoice choice) => types.questionsFor(this, choice);
 
   /// Reloads the custom types and makes every open stream emit again.
   Future<void> notifyChanged() async {
@@ -93,7 +78,7 @@ class LocalEventTypeRepository implements EventTypeRepository {
   Future<String> _resolveName(Transaction txn, String typed) async {
     final name = validTypeName(typed);
     final key = matchKey(name);
-    final builtIn = _withKey(builtInEventTypes, key);
+    final builtIn = types.typeWithKey(builtInEventTypes, key);
     if (builtIn != null) return builtIn.id;
     final rows = await txn.query('event_types', where: 'match_key = ?', whereArgs: [key]);
     if (rows.isNotEmpty) {
@@ -108,16 +93,8 @@ class LocalEventTypeRepository implements EventTypeRepository {
 
   Future<void> _load() async {
     final rows = await _db.query('event_types');
-    _custom = rows.map(_fromRow).toList()..sort(_compareByName);
+    _custom = rows.map(_fromRow).toList()..sort(types.compareTypesByName);
   }
-
-  static EventType? _withKey(Iterable<EventType> types, String key) =>
-      types.where((type) => matchKey(type.name) == key).firstOrNull;
-
-  List<EventType> _offeredCustom() => [
-    for (final type in _custom)
-      if (!type.removed) type,
-  ];
 
   static EventType _fromRow(Map<String, Object?> row) => EventType(
     id: row['id']! as String,
