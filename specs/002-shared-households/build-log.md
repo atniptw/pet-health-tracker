@@ -23,3 +23,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T009 | 2 | comment-hygiene 1, test-quality 2 | — | — | — | — |
 | T010 | 1 | — | — | — | — | — |
 | T011 | 1 | — | — | — | — | — |
+| T012 | 2 | clean-code 1, docs-sync 2 | 1 | 3 | chose that pet, event type and event writes return once queued, without waiting for the server, and household actions wait | — |

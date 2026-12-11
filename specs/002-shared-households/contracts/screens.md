@@ -97,4 +97,4 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 
 ## Refused actions
 
-- A write the rules refuse: "You can't do that in this household" (FR-010).
+- A household action the rules refuse (renaming, levels, handing over, invites, removing, leaving, deleting, which wait for the server): "You can't do that in this household" (FR-010, research §11).

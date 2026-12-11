@@ -9,6 +9,7 @@ The data interfaces the screens use, added to `lib/data/repositories.dart` besid
 - Custom types get household ids (research §5).
 - `lastLoggedPetId()` reads the phone setting for that household (research §10).
 - Streams emit other members' changes as they arrive (FR-007).
+- Writes return once Firestore has queued them, without waiting for the server, so saving works offline. A write the rules refuse later is reported to the app's error handler as a failed save, without the record's text (research §11).
 
 ## `AccountRepository`
 
@@ -122,4 +123,4 @@ abstract interface class InviteRepository {
 
 - `StillOwner(List<Household>)`: the caller owns these households, so must hand them over or delete them first.
 - `InviteRefused(reason)`: `used`, `cancelled`, `expired` or `notAnInvite`.
-- Writes the rules refuse surface as `FirebaseException` with code `permission-denied`. Screens show them as "You can't do that in this household" (FR-010).
+- The household actions of `HouseholdRepository` and `InviteRepository` wait for the server, so writes the rules refuse surface as `FirebaseException` with code `permission-denied`. Screens show them as "You can't do that in this household" (FR-010, research §11).

@@ -65,6 +65,7 @@ Decisions for `plan.md`. The stack is fixed (Flutter + Firebase, the existing pr
 ## 11. Live updates, offline, and removal
 
 - **Decision**: Screens read snapshot listeners, so other members' changes arrive without refreshing. Offline writes queue in Firestore's local cache and are sent when the phone is back online. Events keep the `occurredAt` the person chose (story 3 scenario 2). The app also listens to the person's own membership document in the current household. When it disappears (they were removed, or the household was deleted), the app tells them they no longer belong to the household and moves them to another household, or asks them to create or join one if it was their only one (edge cases). Writes that were queued for it are then rejected by the rules and dropped from the cache, so they are not added (edge case).
+- **Waiting for the server**: saving a pet, event type or event returns once Firestore has queued the write, without waiting for the server, so it works offline; a write the rules later refuse is undone in the cache by Firestore and reported as a failed save, without the record's text. Household actions (renaming, levels, invites, removing, leaving, deleting) wait for the server, so a refusal shows on the screen that made it (user's decision while building T012, 2026-12-11).
 - **Concurrent edits**: the last write to reach the server wins, Firestore's default, and every phone's listener then shows that version (edge case).
 
 ## 12. Signing out
