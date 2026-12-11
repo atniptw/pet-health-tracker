@@ -87,7 +87,7 @@ Spec 001's fields (`petId`, `typeId`, `occurredAt`, `details`, `note`, `createdA
 |-------|------|-------|
 | `loggedBy` | String | The uid of the member who logged it, or who moved it there from their phone (research §4) |
 | `editedBy` | String? | The uid of the member who last edited it; absent until it is edited (FR-006) |
-| `editedAt` | Timestamp? | When it was last edited, from the editing phone's clock; set with `editedBy` |
+| `editedAt` | Timestamp? | When it was last edited, written as the server's time (`request.time`), so a phone clock that runs fast can't make the rules refuse the edit; set with `editedBy`. Until the edit reaches the server, the editing phone reads it as null (user's decision while building T014, 2026-12-11) |
 
 - A pet's events are listed as in spec 001 (001 D-004).
 - Time between events and frequency (001 `frequency.dart`) use every member's events together (FR-008).

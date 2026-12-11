@@ -91,7 +91,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 
 ## Pet history and Event (changes)
 
-- Each event tile adds "Logged by <name>" and, once edited, "Edited by <name>, <date and time>" (FR-006, SC-005). A name that is no longer there reads "Former member" (FR-016).
+- Each event tile adds "Logged by <name>" and, once edited, "Edited by <name>, <date and time>", or "Edited by <name>" alone while the edit hasn't reached the server (FR-006, SC-005; data-model.md, user's decision while building T014, 2026-12-11). A name that is no longer there reads "Former member" (FR-016).
 - The summary and the gaps use every member's events (FR-008).
 - Signed out, tiles show no "Logged by".
 

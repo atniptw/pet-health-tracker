@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/medical_event.dart';
+import '../event_checks.dart';
 import '../repositories.dart';
 import 'change_signal.dart';
 import 'local_event_type_repository.dart';
@@ -48,7 +49,7 @@ class LocalEventRepository implements EventRepository {
     String? note,
   }) async {
     final now = _clock().toUtc();
-    final checked = await _checked(type, occurredAt, details, note, now);
+    final checked = await checkedEvent(_types, type, occurredAt, details, note, now);
     final id = _ids();
     final typeId = await _db.transaction((txn) async {
       await _checkPetActive(txn, petId);
@@ -87,7 +88,7 @@ class LocalEventRepository implements EventRepository {
     String? note,
   }) async {
     final now = _clock().toUtc();
-    final checked = await _checked(type, occurredAt, details, note, now);
+    final checked = await checkedEvent(_types, type, occurredAt, details, note, now);
     await _db.transaction((txn) async {
       final current = await txn.query(
         'events',
@@ -119,24 +120,6 @@ class LocalEventRepository implements EventRepository {
     return rows.firstOrNull?['value'] as String?;
   }
 
-  /// The values to write, after the checks [log] and [update] share.
-  Future<_Checked> _checked(
-    TypeChoice type,
-    DateTime occurredAt,
-    Map<String, Object> details,
-    String? note,
-    DateTime now,
-  ) async {
-    if (occurredAt.isAfter(now)) {
-      throw ArgumentError('Must not be after now', 'occurredAt');
-    }
-    return (
-      occurredAt: occurredAt.toUtc(),
-      details: validDetailsFor(await _types.questionsFor(type), details),
-      note: validNote(note),
-    );
-  }
-
   static Future<void> _checkPetActive(Transaction txn, String petId) async {
     final rows = await txn.query(
       'pets',
@@ -159,7 +142,7 @@ class LocalEventRepository implements EventRepository {
   static Map<String, Object?> _fields(
     String petId,
     String typeId,
-    _Checked checked,
+    CheckedEvent checked,
     DateTime now,
   ) => {
     'pet_id': petId,
@@ -184,5 +167,3 @@ class LocalEventRepository implements EventRepository {
   static DateTime _utc(Object? millis) =>
       DateTime.fromMillisecondsSinceEpoch(millis! as int, isUtc: true);
 }
-
-typedef _Checked = ({DateTime occurredAt, Map<String, Object> details, String? note});

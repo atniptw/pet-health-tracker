@@ -34,8 +34,8 @@ Choices made in autonomous runs, for review (`docs/dev-workflow/autonomous-runs.
 - **Question**: data-model.md and contracts/repositories.md list a pet's events "newest first", by `occurred_at`, but don't say how events at the same moment are ordered. Two events back-dated to the same minute are equal there, and SQLite returns equal rows in no set order, so they could swap places between emits of the history.
 - **Options**: (a) by `created_at` descending, then `id` descending; (b) by `id` only; (c) leave the order of equal moments to SQLite.
 - **Chose**: (a): the one logged later shows above, as it would for events a moment apart, and the `id` tie-break keeps the same order on every emit.
-- **Changed**: data-model.md, Event; `watchForPet` in `lib/data/local/local_event_repository.dart`; the two same-moment tests in `test/data/local/local_event_repository_test.dart`
-- **To undo**: change the `orderBy` in `watchForPet`, those tests and the data-model.md sentence.
+- **Changed**: data-model.md, Event; `watchForPet` in `lib/data/local/local_event_repository.dart` and `_newestFirst` in `lib/data/household/household_event_repository.dart`; the two same-moment tests in `test/data/local/local_event_repository_test.dart` and the same-moment test in `test/data/household/household_event_repository_test.dart`
+- **To undo**: change the `orderBy` in the local `watchForPet` and `_newestFirst` in the household one, those tests and the data-model.md sentence.
 - **Status**: open
 
 ## D-005 · Spec gap · T015: adding a pet starts with Dog picked
