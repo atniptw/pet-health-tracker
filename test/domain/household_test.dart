@@ -6,10 +6,10 @@ void main() {
     const home = Household(id: 'h1', name: "Sam's household", ownerId: 'u1');
 
     test('households with the same fields are equal', () {
-      expect(home, const Household(id: 'h1', name: "Sam's household", ownerId: 'u1'));
+      expect(home, Household(id: home.id, name: home.name, ownerId: home.ownerId));
       expect(
         home.hashCode,
-        const Household(id: 'h1', name: "Sam's household", ownerId: 'u1').hashCode,
+        Household(id: home.id, name: home.name, ownerId: home.ownerId).hashCode,
       );
     });
 
@@ -24,8 +24,8 @@ void main() {
     const membership = Membership(uid: 'u1', role: Role.admin);
 
     test('memberships with the same fields are equal', () {
-      expect(membership, const Membership(uid: 'u1', role: Role.admin));
-      expect(membership.hashCode, const Membership(uid: 'u1', role: Role.admin).hashCode);
+      expect(membership, Membership(uid: membership.uid, role: membership.role));
+      expect(membership.hashCode, Membership(uid: membership.uid, role: membership.role).hashCode);
     });
 
     test('memberships differing in any field are not equal', () {
@@ -38,10 +38,10 @@ void main() {
     const member = Member(uid: 'u1', displayName: 'Sam', role: Role.owner);
 
     test('members with the same fields are equal', () {
-      expect(member, const Member(uid: 'u1', displayName: 'Sam', role: Role.owner));
+      expect(member, Member(uid: member.uid, displayName: member.displayName, role: member.role));
       expect(
         member.hashCode,
-        const Member(uid: 'u1', displayName: 'Sam', role: Role.owner).hashCode,
+        Member(uid: member.uid, displayName: member.displayName, role: member.role).hashCode,
       );
     });
 

@@ -22,3 +22,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T008 | 3 | comment-hygiene 1, security 1, test-quality 4 | 2 | 3, 5 | chose to expire invites 15 minutes after `createdAt`, with no stored `expiresAt`, and to limit memberships' fields with `joinedAt` the server's time | — |
 | T009 | 2 | comment-hygiene 1, test-quality 2 | — | — | — | — |
 | T010 | 1 | — | — | — | — | — |
+| T011 | 1 | — | — | — | — | — |

@@ -1,5 +1,8 @@
 import '../domain/event_type.dart';
+import '../domain/household.dart';
+import '../domain/invite.dart';
 import '../domain/medical_event.dart';
+import '../domain/person.dart';
 import '../domain/pet.dart';
 
 /// Reads and changes the caregiver's pets.
@@ -118,3 +121,159 @@ typedef Clock = DateTime Function();
 
 /// A new unique id: a random UUID in the app, sequential in tests.
 typedef IdGenerator = String Function();
+
+/// Who is signed in, and signing in and out.
+abstract interface class AccountRepository {
+  /// The signed-in person, or null while signed out.
+  Stream<Person?> watchPerson();
+
+  /// Signs in with Google, or with Apple on iOS (FR-001). Returns null if
+  /// the person closed the sign-in sheet.
+  Future<SignedIn?> signIn(SignInMethod method);
+
+  /// Events this person logged or changed that haven't reached the household
+  /// yet (research §12).
+  Future<int> unsentChanges();
+
+  /// Signs out and clears the household records from the phone.
+  Future<void> signOut();
+
+  /// Throws [ArgumentError] for a name that isn't 1–40 characters and at most
+  /// 400 UTF-16 code units after trimming. Updates the name in every
+  /// household the person is in (FR-012).
+  Future<void> rename(String displayName);
+
+  /// Throws [StillOwner] naming the households the person owns (FR-014).
+  /// Asks them to sign in again first (research §13).
+  Future<void> deleteAccount();
+}
+
+/// A completed sign-in: whether it was the person's first, so the app can
+/// create their household or let them join one (FR-002).
+class SignedIn {
+  const SignedIn({required this.firstTime});
+
+  final bool firstTime;
+
+  @override
+  bool operator ==(Object other) => other is SignedIn && other.firstTime == firstTime;
+
+  @override
+  int get hashCode => firstTime.hashCode;
+}
+
+/// Apple is offered only on iOS.
+enum SignInMethod { google, apple }
+
+/// The households a person belongs to, and what members do with them.
+abstract interface class HouseholdRepository {
+  /// The households the signed-in person belongs to, by name.
+  Stream<List<Household>> watchMine();
+
+  Stream<Household?> watch(String householdId);
+
+  /// Members with their names and levels, owner first, then admins, then
+  /// members, each by name (FR-011).
+  Stream<List<Member>> watchMembers(String householdId);
+
+  /// Names of everyone who has logged or edited an event in the household,
+  /// including former members; a uid missing here is shown as
+  /// "Former member" (FR-016).
+  Stream<Map<String, String>> watchNames(String householdId);
+
+  /// The signed-in person's own membership; emits null once they are no
+  /// longer a member (research §11).
+  Stream<Membership?> watchMyMembership(String householdId);
+
+  /// Creates a household owned by the signed-in person and moves the phone's
+  /// records into it (FR-002, research §4).
+  Future<Household> create({required bool bringPhoneRecords});
+
+  /// Moves the phone's records into an existing household, with each pet id
+  /// in [samePets] matched to the household pet it names (Clarifications
+  /// 2026-11-29).
+  Future<void> bringPhoneRecords(String householdId, {Map<String, String> samePets = const {}});
+
+  /// The phone's pets with the same name as a pet in the household.
+  Future<List<SamePetQuestion>> samePets(String householdId);
+
+  /// Throws [ArgumentError] for an invalid name (FR-003).
+  Future<void> rename(String householdId, String name);
+
+  Future<void> setRole(String householdId, String uid, Role role);
+
+  /// Makes [uid] the owner and the caller an admin (FR-014).
+  Future<void> handOver(String householdId, String uid);
+
+  /// Removes another member (FR-013).
+  Future<void> remove(String householdId, String uid);
+
+  /// The caller leaves; throws [StillOwner] for the owner (FR-014).
+  Future<void> leave(String householdId);
+
+  /// Deletes the household and everything in it (FR-015).
+  Future<void> delete(String householdId);
+}
+
+/// One of the phone's pets with the same name as a household pet, asked
+/// about when bringing records (Clarifications 2026-11-29).
+class SamePetQuestion {
+  const SamePetQuestion({
+    required this.phonePetId,
+    required this.phonePetName,
+    required this.householdPetId,
+    required this.householdPetName,
+  });
+
+  final String phonePetId;
+  final String phonePetName;
+  final String householdPetId;
+  final String householdPetName;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SamePetQuestion &&
+      other.phonePetId == phonePetId &&
+      other.phonePetName == phonePetName &&
+      other.householdPetId == householdPetId &&
+      other.householdPetName == householdPetName;
+
+  @override
+  int get hashCode => Object.hash(phonePetId, phonePetName, householdPetId, householdPetName);
+}
+
+/// Invites to a household, made and used in person (FR-004).
+abstract interface class InviteRepository {
+  /// A new pending invite, valid for 15 minutes.
+  Future<Invite> create(String householdId);
+
+  /// The invite as it changes: used, cancelled or expired.
+  Stream<Invite> watch(Invite invite);
+
+  Future<void> cancel(Invite invite);
+
+  /// Joins as a Member straight away (story 2 scenario 1) and returns the
+  /// household. Throws [InviteRefused] saying why for a used, cancelled,
+  /// expired or unreadable code (story 2 scenario 3). The phone's records
+  /// stay on the phone: the app then asks where they go and moves them with
+  /// [HouseholdRepository.bringPhoneRecords] or [HouseholdRepository.create]
+  /// (FR-002, research §6).
+  Future<Household> join(InviteCode code);
+}
+
+/// The caller owns [households], so must hand them over or delete them
+/// first (FR-014).
+class StillOwner implements Exception {
+  const StillOwner(this.households);
+
+  final List<Household> households;
+}
+
+/// Why [InviteRepository.join] refused a code.
+enum InviteRefusal { used, cancelled, expired, notAnInvite }
+
+class InviteRefused implements Exception {
+  const InviteRefused(this.reason);
+
+  final InviteRefusal reason;
+}
