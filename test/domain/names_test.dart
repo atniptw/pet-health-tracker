@@ -41,4 +41,21 @@ void main() {
       }
     });
   });
+
+  group('cutToNameLimits', () {
+    test('a name within the limits is unchanged', () {
+      expect(cutToNameLimits('Sam'), 'Sam');
+      expect(cutToNameLimits('a' * 40), 'a' * 40);
+    });
+
+    test('a name over 40 characters keeps its first 40', () {
+      expect(cutToNameLimits('a' * 41), 'a' * 40);
+      expect(cutToNameLimits('🐶' * 41), '🐶' * 40);
+    });
+
+    test('a name over 400 UTF-16 code units is cut at a whole character', () {
+      expect(cutToNameLimits(family * 40), family * 36);
+      expect(cutToNameLimits('${family * 36}a'), '${family * 36}a');
+    });
+  });
 }

@@ -21,11 +21,11 @@ Times are Firestore `Timestamp`s, UTC. Ids made on the phone are UUID v4 strings
 
 | Field | Type | Rules |
 |-------|------|-------|
-| `displayName` | String | Required; trimmed; 1–40 characters as the app counts them (001 D-001) and at most 400 UTF-16 code units (research §7); starts as the sign-in account's name |
+| `displayName` | String | Required; trimmed; 1–40 characters as the app counts them (001 D-001) and at most 400 UTF-16 code units (research §7); starts as the sign-in account's name, trimmed and cut at whole characters to 40 characters and 400 UTF-16 code units, or "Me" when the account has none (user's decision while building T015, 2026-12-14) |
 | `households` | List<String> | Every household id the person has created or joined; only ever added to (research §8) |
 
 - `uid` is the Firebase Auth user id.
-- Created at first sign-in, deleted when the account is deleted (FR-016).
+- Created by the first sign-in, with no households, deleted when the account is deleted (FR-016).
 
 ## Household: `households/{householdId}`
 

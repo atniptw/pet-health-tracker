@@ -17,6 +17,15 @@ String checkedNameLength(String name) {
   return name;
 }
 
+/// [name] cut at whole characters to 40 characters and 400 UTF-16 code units.
+String cutToNameLimits(String name) {
+  var cut = name.characters.take(maxNameLength);
+  while (cut.string.length > maxNameCodeUnits) {
+    cut = cut.skipLast(1);
+  }
+  return cut.string;
+}
+
 /// Orders items by name ignoring case (`toLowerCase()`), then by id, so items
 /// with the same name keep their places.
 Comparator<T> byName<T>({required String Function(T) name, required String Function(T) id}) {

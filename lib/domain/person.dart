@@ -18,3 +18,11 @@ class Person {
 
 /// [name] trimmed; throws [ArgumentError] unless it is 1–40 characters.
 String validDisplayName(String name) => checkedNameLength(name.trim());
+
+/// The name a first sign-in starts with: the account's [name] trimmed and
+/// cut by [cutToNameLimits], or "Me" when the account has none
+/// (data-model.md).
+String accountDisplayName(String? name) {
+  final kept = cutToNameLimits((name ?? '').trim()).trimRight();
+  return kept.isEmpty ? 'Me' : kept;
+}
