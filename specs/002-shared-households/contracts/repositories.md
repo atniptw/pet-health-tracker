@@ -40,7 +40,7 @@ abstract interface class AccountRepository {
 }
 ```
 
-`SignedIn` says whether this was the person's first sign-in, so the app can create their household or let them join one (FR-002). `SignInMethod` is `google` or `apple`. Apple is offered only on iOS.
+`SignedIn` says whether this was the person's first sign-in, that is, no `people/{uid}` existed, which `signIn` then creates named from the account (data-model.md; user's decision while building T015, 2026-12-14), so the app can create their household or let them join one (FR-002). `SignInMethod` is `google` or `apple`. Apple is offered only on iOS.
 
 ## `HouseholdRepository`
 

@@ -33,4 +33,33 @@ void main() {
       expect(() => validDisplayName('a' * 41), throwsArgumentError);
     });
   });
+
+  group('accountDisplayName', () {
+    test("002-FR-012: a first sign-in's name is the account's name, trimmed", () {
+      expect(accountDisplayName('  Sam Smith  '), 'Sam Smith');
+    });
+
+    test("002-FR-012: an account's name over 40 characters is cut to 40", () {
+      expect(accountDisplayName('a' * 41), 'a' * 40);
+      expect(accountDisplayName('🐶' * 41), '🐶' * 40);
+    });
+
+    test(
+      "002-FR-012: an account's name over 400 UTF-16 code units is cut at a whole character",
+      () {
+        const family = '👨‍👩‍👧‍👦';
+        expect(family.length, 11);
+        expect(accountDisplayName(family * 40), family * 36);
+      },
+    );
+
+    test("002-FR-012: a cut account's name doesn't end in a space", () {
+      expect(accountDisplayName('${'a' * 39} b'), 'a' * 39);
+    });
+
+    test('002-FR-012: an account with no name, or a blank one, is named Me', () {
+      expect(accountDisplayName(null), 'Me');
+      expect(accountDisplayName('   '), 'Me');
+    });
+  });
 }
