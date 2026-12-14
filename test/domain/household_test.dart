@@ -118,5 +118,12 @@ void main() {
     test('a cut that ends in a space is trimmed', () {
       expect(defaultHouseholdName('a' * 37), "${'a' * 37}'s");
     });
+
+    test('a name over 400 UTF-16 code units is cut at a whole character', () {
+      // One user-perceived character of 11 UTF-16 code units.
+      const family = '👨‍👩‍👧‍👦';
+      expect(defaultHouseholdName('${family * 36}🐶🐶'), '${family * 36}🐶🐶');
+      expect(defaultHouseholdName('${family * 36}a'), "${family * 36}a's");
+    });
   });
 }

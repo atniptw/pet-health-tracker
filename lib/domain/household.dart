@@ -1,5 +1,3 @@
-import 'package:characters/characters.dart';
-
 import 'names.dart';
 
 /// A group of people who share pets and their events.
@@ -75,7 +73,7 @@ class Member {
   int get hashCode => Object.hash(uid, displayName, role);
 }
 
-/// "{displayName}'s household", cut to 40 characters and trimmed.
-String defaultHouseholdName(String displayName) {
-  return "$displayName's household".characters.take(maxNameLength).toString().trim();
-}
+/// "{displayName}'s household", cut by [cutToNameLimits] and trimmed, so the
+/// rules accept it (research §7).
+String defaultHouseholdName(String displayName) =>
+    cutToNameLimits("$displayName's household").trim();

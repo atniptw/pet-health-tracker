@@ -31,7 +31,7 @@ Times are Firestore `Timestamp`s, UTC. Ids made on the phone are UUID v4 strings
 
 | Field | Type | Rules |
 |-------|------|-------|
-| `name` | String | Required; trimmed; 1–40 characters. Starts as "{displayName}'s household", cut to 40 characters |
+| `name` | String | Required; trimmed; 1–40 characters. Starts as "{displayName}'s household", cut at whole characters to 40 characters and 400 UTF-16 code units (research §7) |
 | `ownerId` | String | The uid of the one owner (FR-014) |
 | `createdAt` | Timestamp | Set when created |
 
