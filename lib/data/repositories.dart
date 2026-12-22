@@ -137,7 +137,8 @@ abstract interface class AccountRepository {
   Stream<Person?> watchPerson();
 
   /// Signs in with Google, or with Apple on iOS (FR-001). Returns null if
-  /// the person closed the sign-in sheet.
+  /// the person closed the sign-in sheet. Throws [NotOnline] when there is
+  /// no connection. Leaves them signed out if it throws.
   Future<SignedIn?> signIn(SignInMethod method);
 
   /// Events this person logged or changed that haven't reached the household
@@ -269,6 +270,11 @@ abstract interface class InviteRepository {
   /// [HouseholdRepository.bringPhoneRecords] or [HouseholdRepository.create]
   /// (FR-002, research §6).
   Future<Household> join(InviteCode code);
+}
+
+/// Signing in needs a connection, and there is none.
+class NotOnline implements Exception {
+  const NotOnline();
 }
 
 /// The caller owns [households], so must hand them over or delete them

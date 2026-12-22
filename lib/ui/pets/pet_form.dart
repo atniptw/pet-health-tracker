@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/pet.dart';
 import '../app_scope.dart';
+import '../common/name_field.dart';
 import 'pet_fields.dart';
 
 /// The pet's name and species fields and "Save", which adds a pet, or
@@ -57,20 +58,14 @@ class _PetFormState extends State<PetForm> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        PetNameField(controller: _name),
+        NameField(controller: _name),
         const SizedBox(height: 8),
         SpeciesChoices(
           selected: _species,
           onSelected: (species) => setState(() => _species = species),
         ),
         const SizedBox(height: 24),
-        ListenableBuilder(
-          listenable: _name,
-          builder: (context, _) => FilledButton(
-            onPressed: _name.text.trim().isEmpty || _saving ? null : _save,
-            child: const Text('Save'),
-          ),
-        ),
+        NameSubmitButton(name: _name, saving: _saving, label: 'Save', onPressed: _save),
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:pet_health_tracker/app.dart';
@@ -11,15 +12,29 @@ import 'package:pet_health_tracker/ui/session/session.dart';
 
 import 'test_app.dart';
 
+/// [MockFirebaseAuth], also telling each new listener who is signed in, as
+/// Firebase Auth does.
+class _Auth extends MockFirebaseAuth {
+  _Auth(MockUser user) : super(mockUser: user);
+
+  @override
+  Stream<User?> authStateChanges() => Stream.multi((out) {
+    if (currentUser != null) out.add(currentUser);
+    final changes = super.authStateChanges().listen(out.add);
+    out.onCancel = changes.cancel;
+  });
+}
+
 /// A phone with [phone]'s records whose app can sign in as Sam (`sam`), on a
-/// [FakeFirebaseFirestore] and a [MockFirebaseAuth].
+/// [FakeFirebaseFirestore] and a [MockFirebaseAuth]. [google] stands in for
+/// the Google sign-in sheet, which otherwise signs in at once.
 class HouseholdApp {
-  HouseholdApp(this.phone) {
+  HouseholdApp(this.phone, {SignInSheet? google}) {
     accounts = FirestoreAccountRepository(
       auth,
       firestore,
-      google: () => auth.signInWithCredential(null),
-      apple: () => auth.signInWithCredential(null),
+      google: google ?? signInSheet,
+      apple: signInSheet,
       signOutOfGoogle: () async {},
       clearCache: () async {},
     );
@@ -34,11 +49,12 @@ class HouseholdApp {
 
   final TestApp phone;
   final firestore = FakeFirebaseFirestore();
-  final auth = MockFirebaseAuth(
-    mockUser: MockUser(uid: 'sam', displayName: 'Sam'),
-  );
+  final auth = _Auth(MockUser(uid: 'sam', displayName: 'Sam'));
   late final AccountRepository accounts;
   late final HouseholdRepository households;
+
+  /// A sign-in sheet that signs in as Sam.
+  Future<UserCredential?> signInSheet() => auth.signInWithCredential(null);
 
   /// [child] in a [MaterialApp] inside the app's [Session].
   Widget wrap(Widget child) => Session(

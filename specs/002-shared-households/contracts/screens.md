@@ -19,7 +19,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 - Explains that signing in lets the people they live with see and log for the same pets.
 - "Continue with Google", and "Continue with Apple" on iOS only (FR-001). Closing the sign-in sheet stays on this screen.
 - After a first sign-in: "Start a household" or "Join a household" (FR-002). After a later sign-in, the person's households open directly. If this phone has pets or events, Bring records opens first.
-- No connection: "You need to be online to sign in".
+- No connection: "You need to be online to sign in". Any other failure is reported, and the buttons work again. Either way the person is left signed out.
 
 ## Bring records
 
@@ -30,7 +30,8 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 
 ## Your name
 
-- Shown at first sign-in: "Your name, as the others in your household see it", filled in from the account and editable, and "Continue", enabled for 1–40 characters; the field stops typing at 40 characters and 400 UTF-16 code units (research §7; user's decision while building T039, 2026-12-01) (FR-012).
+- Shown at first sign-in: "Your name, as the others in your household see it", filled in from the account and editable, and "Continue", enabled for 1–40 characters; the field stops typing at 40 characters and 400 UTF-16 code units (research §7; user's decision while building T039, 2026-12-01) (FR-012). If the name can't be read, the error is reported and the field starts empty.
+- "Continue" is disabled while saving. A failed save is reported without the name and leaves the screen open, with "Continue" working again.
 
 ## Start a household
 
