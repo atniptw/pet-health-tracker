@@ -66,15 +66,20 @@ abstract interface class HouseholdRepository {
   /// longer a member (research §11).
   Stream<Membership?> watchMyMembership(String householdId);
 
-  /// Creates a household owned by the signed-in person and moves the phone's
-  /// records into it (FR-002, research §4).
-  Future<Household> create({required bool bringPhoneRecords});
+  /// Creates a household owned by the signed-in person (FR-002), leaving the
+  /// phone's records for [bringPhoneRecords].
+  Future<Household> create();
 
   /// Moves the phone's records into an existing household, with each pet id
   /// in [samePets] matched to the household pet it names (Clarifications
   /// 2026-11-29). An unfinished move into that household carries on with the
-  /// [samePets] it started with (research §4).
-  Future<void> bringPhoneRecords(String householdId, {Map<String, String> samePets = const {}});
+  /// [samePets] it started with, and one still running is joined (research
+  /// §4). [onProgress] runs each time the server has taken a batch of them.
+  Future<void> bringPhoneRecords(
+    String householdId, {
+    Map<String, String> samePets = const {},
+    void Function()? onProgress,
+  });
 
   /// The phone's pets with the same name as a pet in the household.
   Future<List<SamePetQuestion>> samePets(String householdId);
@@ -115,8 +120,8 @@ abstract interface class InviteRepository {
   /// household. Throws [InviteRefused] saying why for a used, cancelled,
   /// expired or unreadable code (story 2 scenario 3). The phone's records
   /// stay on the phone: the app then asks where they go and moves them with
-  /// [HouseholdRepository.bringPhoneRecords] or [HouseholdRepository.create]
-  /// (FR-002, research §6).
+  /// [HouseholdRepository.bringPhoneRecords], into this household or a new
+  /// one from [HouseholdRepository.create] (FR-002, research §6).
   Future<Household> join(InviteCode code);
 }
 ```

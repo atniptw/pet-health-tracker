@@ -187,7 +187,8 @@ void main() {
           occurredAt: now,
         );
 
-        final household = await repo.create(bringPhoneRecords: true);
+        final household = await repo.create();
+        await repo.bringPhoneRecords(household.id);
 
         expect(household, const Household(id: 'new-home', name: "Sam's household", ownerId: 'u1'));
         expect(await doc('households/new-home'), {
@@ -208,16 +209,17 @@ void main() {
     );
 
     test('002-US1-S2: makes an empty household when the phone has no pets', () async {
-      await repo.create(bringPhoneRecords: true);
+      await repo.create();
+      await repo.bringPhoneRecords('new-home');
 
       expect((await doc('households/new-home'))?['ownerId'], 'u1');
       expect(await ids('households/new-home/pets'), isEmpty);
     });
 
-    test("leaves the phone's records there unless asked to bring them", () async {
+    test("leaves the phone's records there for bringPhoneRecords", () async {
       final max = await pets.add(name: 'Max', species: Species.dog);
 
-      await repo.create(bringPhoneRecords: false);
+      await repo.create();
 
       expect(await ids('households/new-home/pets'), isEmpty);
       expect(await pets.watchActive().first, [max]);
@@ -227,7 +229,7 @@ void main() {
   test('create fails offline, starting no household', () async {
     firestore.offline = true;
 
-    await expectLater(repo.create(bringPhoneRecords: true), throwsA(isA<FirebaseException>()));
+    await expectLater(repo.create(), throwsA(isA<FirebaseException>()));
 
     firestore.offline = false;
     expect(await ids('households'), isEmpty);
@@ -309,7 +311,7 @@ void main() {
     final seen = collect(repo.watchMine());
     await pumpEventQueue();
 
-    await repo.create(bringPhoneRecords: false);
+    await repo.create();
     await pumpEventQueue();
 
     expect(seen.first.map((household) => household.name), ['Mum']);

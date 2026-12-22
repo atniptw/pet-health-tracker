@@ -9,6 +9,7 @@ import '../../domain/person.dart';
 import '../app_scope.dart';
 import '../common/centered_message.dart';
 import '../common/read_failure.dart';
+import '../household/moving_records.dart';
 
 /// Opens the event log of a household for its member with the given uid.
 typedef OpenHousehold = Future<LogRepositories> Function(String householdId, String uid);
@@ -22,6 +23,10 @@ typedef OpenHousehold = Future<LogRepositories> Function(String householdId, Str
 /// which log to show. A failed read is reported to the app's error handler
 /// and keeps the log shown, unless it is of a household the person is no
 /// longer in; while none is shown, it shows [loadFailed].
+///
+/// While no log is shown, as at start-up, an unfinished move of the phone's
+/// records is finished first, or dropped if the person isn't in the
+/// household it goes to (research §4).
 class Session extends StatefulWidget {
   const Session({
     super.key,
@@ -59,6 +64,12 @@ class _SessionState extends State<Session> {
   /// The household whose log is shown.
   String? _householdId;
 
+  /// The person's households as last read.
+  List<Household>? _latest;
+
+  /// The household an unfinished move goes to, while it is being finished.
+  String? _finishing;
+
   LogRepositories? _log;
   bool _failed = false;
 
@@ -88,6 +99,7 @@ class _SessionState extends State<Session> {
     if (person != null && person.uid == _uid) return;
     unawaited(_mine?.cancel());
     _mine = null;
+    _latest = null;
     if (person == null) {
       _uid = null;
       _showPhone();
@@ -105,13 +117,16 @@ class _SessionState extends State<Session> {
   /// current one otherwise; shows the phone's log when [mine] is empty. A
   /// household is saved as the current one once it is shown.
   Future<void> _choose(List<Household> mine) async {
-    if (mine.isEmpty) return _showPhone();
     final request = ++_request;
+    _latest = mine;
     if (mine.any((household) => household.id == _householdId)) return;
     final uid = _uid!;
     final String id;
     final LogRepositories log;
     try {
+      if (_log == null && await _finishesMove(mine, request)) return;
+      if (request != _request) return;
+      if (mine.isEmpty) return _showPhone();
       id = await _currentAmong(mine);
       log = await widget.openHousehold(id, uid);
     } on Object catch (_, stack) {
@@ -121,6 +136,20 @@ class _SessionState extends State<Session> {
     if (request != _request) return;
     _show(id, log);
     await widget.settings.setCurrentHouseholdId(id);
+  }
+
+  /// Whether an unfinished move into one of [mine] has to finish before a
+  /// log is shown. Drops a move into any other household.
+  Future<bool> _finishesMove(List<Household> mine, int request) async {
+    final householdId = await widget.settings.movingToHousehold();
+    if (request != _request || !mounted) return false;
+    if (householdId != null && mine.any((household) => household.id == householdId)) {
+      setState(() => _finishing = householdId);
+      return true;
+    }
+    setState(() => _finishing = null);
+    if (householdId != null) await widget.settings.clearMovingToHousehold();
+    return false;
   }
 
   Future<String> _currentAmong(List<Household> mine) async {
@@ -142,6 +171,7 @@ class _SessionState extends State<Session> {
     setState(() {
       _householdId = householdId;
       _log = log;
+      _finishing = null;
       _failed = false;
     });
   }
@@ -153,6 +183,7 @@ class _SessionState extends State<Session> {
 
   @override
   Widget build(BuildContext context) => switch (_log) {
+    null when _finishing != null => _finishMove(_finishing!),
     null when _failed => MaterialApp(home: Material(child: CenteredMessage(widget.loadFailed))),
     null => const SizedBox.shrink(),
     final log => AppScope(
@@ -164,4 +195,17 @@ class _SessionState extends State<Session> {
       child: widget.child,
     ),
   };
+
+  Widget _finishMove(String householdId) => MaterialApp(
+    home: Scaffold(
+      body: MovingRecords(
+        key: ValueKey(householdId),
+        move: (onProgress) =>
+            widget.households.bringPhoneRecords(householdId, onProgress: onProgress),
+        onMoved: () {
+          if (_latest case final mine?) unawaited(_choose(mine));
+        },
+      ),
+    ),
+  );
 }

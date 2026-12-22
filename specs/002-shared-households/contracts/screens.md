@@ -36,7 +36,9 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 ## Start a household
 
 - Creates the household, named "<name>'s household", with the person as Owner, and moves every pet and event on this phone into it (story 1 scenarios 1–2), then opens Log for it.
-- While moving: "Moving your pets and events…". If it fails: "Your pets and events are still on this phone. Try again when you're online." and "Try again" (research §4). The same shows after 30 seconds without progress, and Log still opens if the move then finishes. "Try again" carries on with the same household and move (user's decisions, 2026-12-22).
+- While moving: "Moving your pets and events…". If it fails: "Your pets and events are still on this phone. Try again when you're online." and "Try again" (research §4). The same shows after 30 seconds without progress, and Log still opens if the move then finishes. "Try again" carries on with the same household and move (user's decisions, 2026-12-22). A failure is also reported, without the records' text.
+- Opens in place of Sign in and Your name, so going back leads to Log.
+- At start-up, an unfinished move into one of the person's households shows the same messages in place of the app until it has finished, then the current household opens.
 - At start-up, an unfinished move into a household the person isn't in is dropped, and Bring records opens (research §4; user's decision, 2026-12-22).
 
 ## Scan

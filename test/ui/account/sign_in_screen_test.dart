@@ -14,11 +14,9 @@ import '../../support/test_app.dart';
 
 void main() {
   late TestApp phone;
-  late int started;
 
   setUp(() async {
     phone = await openTestApp();
-    started = 0;
   });
 
   final google = find.widgetWithText(FilledButton, 'Continue with Google');
@@ -33,11 +31,9 @@ void main() {
       app.wrap(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SignInScreen(onStartHousehold: () => started++),
-              ),
-            ),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => const SignInScreen())),
             child: const Text('log'),
           ),
         ),
@@ -78,8 +74,8 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('002-FR-012: a first sign-in offers "Start a household", which asks for the name '
-      'first', (tester) async {
-    await openSignIn(tester);
+      'first, then starts it', (tester) async {
+    final app = await openSignIn(tester);
 
     await tester.tap(google);
     await tester.pumpAndSettle();
@@ -89,11 +85,11 @@ void main() {
     await tester.tap(start);
     await tester.pumpAndSettle();
     expect(find.byType(YourNameScreen), findsOneWidget);
-    expect(started, 0);
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(started, 1);
+    expect(find.text('log'), findsOneWidget);
+    expect((await app.firestore.collection('households').get()).docs, hasLength(1));
   });
 
   testWidgets('a later sign-in closes the screen', (tester) async {

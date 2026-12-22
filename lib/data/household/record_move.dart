@@ -18,15 +18,38 @@ class RecordMove {
   final PhoneRecords _phone;
   final LocalSettings _settings;
 
+  ({String householdId, String uid, Future<void> done})? _running;
+
+  /// Runs each time the server has taken a batch of the move running.
+  void Function()? _onProgress;
+
   /// Moves everything on the phone into [householdId], logged by [uid], with
   /// the events of each pet in [samePets] going to the household pet it
   /// names. Carries on an unfinished move into [householdId] with the
-  /// [samePets] it started with.
+  /// [samePets] it started with, and joins one that is still running.
+  ///
+  /// Runs [onProgress] each time the server has taken a batch, in place of
+  /// that of the call it joined.
   Future<void> into(
     String householdId, {
     required String uid,
     required Map<String, String> samePets,
-  }) async {
+    void Function()? onProgress,
+  }) {
+    _onProgress = onProgress;
+    if (_running case (householdId: final into, uid: final by, :final done)
+        when into == householdId && by == uid) {
+      return done;
+    }
+    late final Future<void> done;
+    done = _start(householdId, uid, samePets).whenComplete(() {
+      if (_running?.done == done) _running = null;
+    });
+    _running = (householdId: householdId, uid: uid, done: done);
+    return done;
+  }
+
+  Future<void> _start(String householdId, String uid, Map<String, String> samePets) async {
     // Read from the server, so a phone that is offline fails here rather
     // than waiting on the first batch.
     final types = await HouseholdEventTypeRepository.open(
@@ -63,7 +86,7 @@ class RecordMove {
     Map<String, String> matched,
     HouseholdEventTypeRepository types,
   ) async {
-    final writes = _BatchedWrites(_firestore);
+    final writes = _BatchedWrites(_firestore, () => _onProgress?.call());
     final typeIds = <String, String>{};
     for (final type in records.types) {
       await writes.add((batch) => typeIds[type.id] = types.resolveMoved(batch, type));
@@ -103,9 +126,10 @@ class RecordMove {
 /// Writes gathered into batches of up to [_batchLimit], each committed by
 /// the server before the next starts.
 class _BatchedWrites {
-  _BatchedWrites(this._firestore) : _batch = _firestore.batch();
+  _BatchedWrites(this._firestore, this._onCommitted) : _batch = _firestore.batch();
 
   final FirebaseFirestore _firestore;
+  final void Function() _onCommitted;
   WriteBatch _batch;
   int _count = 0;
 
@@ -118,6 +142,7 @@ class _BatchedWrites {
   Future<void> commit() async {
     if (_count == 0) return;
     await _batch.commit();
+    _onCommitted();
     _batch = _firestore.batch();
     _count = 0;
   }

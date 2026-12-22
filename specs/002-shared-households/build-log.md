@@ -31,3 +31,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T016 | 2 | docs-sync 2, security 1, test-quality 4 | 2 | 3 | chose to save the "same pet" answers on the phone (`moving_same_pets`), and that a resumed move skips the pets and events that have arrived | — |
 | T017 | 3 | comment-hygiene 2, docs-sync 1, flutter-lifecycle 2, test-quality 4 | — | — | — | — |
 | T018 | 2 | clean-code 1, docs-sync 1, flutter-lifecycle 1, security 1, test-quality 3 | — | — | — | — |
+| T019 | 2 | comment-hygiene 1, docs-sync 1, flutter-lifecycle 1, test-quality 7 | — | — | chose what happens when a move doesn't finish: "Try again" keeps to the same household, 30 seconds without progress offers it, and a move into a household the person isn't in is dropped | — |

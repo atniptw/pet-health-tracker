@@ -2,6 +2,8 @@
 // @sealed, as fake_cloud_firestore's own do.
 // ignore_for_file: subtype_of_sealed_class
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -332,6 +334,93 @@ void main() {
       await moveAll();
 
       expect(firestore.sources, {Source.server});
+    });
+  });
+
+  test('says each time the server has taken a batch', () async {
+    await addEvents(await addPet(), 1000);
+    final sent = <int>[];
+
+    await move.into(
+      'h1',
+      uid: 'u1',
+      samePets: const {},
+      onProgress: () => sent.add(firestore.batchSizes.length),
+    );
+
+    expect(sent, [1, 2, 3]);
+  });
+
+  group('a move still running', () {
+    late Completer<void> connection;
+    late int waiting;
+    late Future<void> first;
+
+    /// Runs until [count] batches are waiting for [connection].
+    Future<void> untilWaiting(int count) async {
+      while (waiting < count) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    /// Starts a move of one pet, whose batch waits for [connection].
+    Future<void> start() async {
+      await addPet();
+      connection = Completer();
+      waiting = 0;
+      firestore.beforeCommit = () {
+        waiting++;
+        return connection.future;
+      };
+      first = moveAll();
+      await untilWaiting(1);
+    }
+
+    test('002-SC-004: is joined when run again, reporting to the later call', () async {
+      await start();
+      var progress = 0;
+
+      final again = move.into('h1', uid: 'u1', samePets: const {}, onProgress: () => progress++);
+      connection.complete();
+      await Future.wait([first, again]);
+
+      expect(firestore.batchSizes, [1]);
+      expect(progress, 1);
+      await expectPhoneEmpty();
+    });
+
+    for (final (whose, householdId, uid) in [
+      ('into another household', 'h2', 'u1'),
+      ('by someone else', 'h1', 'u2'),
+    ]) {
+      test('is not joined by a move $whose', () async {
+        await start();
+
+        final other = move.into(householdId, uid: uid, samePets: const {});
+        await untilWaiting(2);
+        connection.complete();
+        await Future.wait([first, other]);
+
+        expect(firestore.batchSizes, [1, 1]);
+      });
+    }
+
+    test('is still joined after an older move has finished', () async {
+      await start();
+      final older = connection;
+      connection = Completer();
+      final newer = move.into('h2', uid: 'u1', samePets: const {});
+      await untilWaiting(2);
+      older.complete();
+      await first;
+
+      // A second move would send this pet.
+      await addPet('Bella');
+      final again = move.into('h2', uid: 'u1', samePets: const {});
+      connection.complete();
+      await Future.wait([newer, again]);
+
+      expect(waiting, 2);
     });
   });
 

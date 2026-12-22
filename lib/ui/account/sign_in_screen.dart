@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/report_failure.dart';
 import '../../data/repositories.dart';
 import '../app_scope.dart';
+import '../household/start_household_screen.dart';
 import 'your_name_screen.dart';
 
 /// Signs in with Google, or with Apple on iOS (FR-001).
@@ -12,10 +13,7 @@ import 'your_name_screen.dart';
 /// A first sign-in then offers "Start a household", which asks for the
 /// person's name first; a later one closes the screen.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.onStartHousehold});
-
-  /// Runs once someone starting a household has saved their name.
-  final VoidCallback onStartHousehold;
+  const SignInScreen({super.key});
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -56,7 +54,9 @@ class _SignInScreenState extends State<SignInScreen> {
 
   void _startHousehold() => unawaited(
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => YourNameScreen(onSaved: widget.onStartHousehold)),
+      MaterialPageRoute<void>(
+        builder: (_) => YourNameScreen(onSaved: () => StartHouseholdScreen.open(context)),
+      ),
     ),
   );
 
