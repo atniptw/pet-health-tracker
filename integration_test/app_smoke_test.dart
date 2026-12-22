@@ -9,9 +9,9 @@ import 'package:sqflite/sqflite.dart';
 import '../test/support/robot.dart';
 
 /// Pumps frames until [finder] finds a widget or [timeout] passes. On a
-/// device a save's SQLite write runs outside the test's frames, so
-/// `pumpAndSettle` can return before the write is done and the screen moves
-/// on.
+/// device, reading who is signed in and a save's SQLite write run outside the
+/// test's frames, so `pumpAndSettle` can return before the screen they lead to
+/// shows.
 Future<void> pumpUntilFound(
   WidgetTester tester,
   Finder finder, {
@@ -34,7 +34,7 @@ void main() {
     // The database outlives the app on the device; start from none.
     await deleteDatabase(join(await getDatabasesPath(), app.databaseFileName));
     await app.main();
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.widgetWithText(TextField, 'Name'));
     final robot = Robot(tester);
 
     await robot.addPet('Rex', Species.dog);
