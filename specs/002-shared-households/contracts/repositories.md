@@ -20,7 +20,8 @@ abstract interface class AccountRepository {
   Stream<Person?> watchPerson();
 
   /// Signs in with Google, or with Apple on iOS (FR-001). Returns null if
-  /// the person closed the sign-in sheet.
+  /// the person closed the sign-in sheet. Throws [NotOnline] when there is
+  /// no connection. Leaves them signed out if it throws.
   Future<SignedIn?> signIn(SignInMethod method);
 
   /// Events this person logged or changed that haven't reached the household
@@ -122,6 +123,7 @@ abstract interface class InviteRepository {
 
 ## Errors
 
+- `NotOnline`: signing in found no connection.
 - `StillOwner(List<Household>)`: the caller owns these households, so must hand them over or delete them first.
 - `InviteRefused(reason)`: `used`, `cancelled`, `expired` or `notAnInvite`.
 - The household actions of `HouseholdRepository` and `InviteRepository` wait for the server, so writes the rules refuse surface as `FirebaseException` with code `permission-denied`. Screens show them as "You can't do that in this household" (FR-010, research §11).

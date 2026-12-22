@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_health_tracker/data/household/account_repository.dart';
 import 'package:pet_health_tracker/data/repositories.dart';
@@ -147,6 +148,53 @@ void main() {
       expect(await repo.signIn(SignInMethod.google), isNull);
       expect(auth.currentUser, isNull);
       expect((await firestore.collection('people').get()).docs, isEmpty);
+    });
+
+    test('without a connection, throws NotOnline from the sheet or the read after it', () async {
+      repo = repoWith(
+        google: () async => throw FirebaseAuthException(code: 'network-request-failed'),
+      );
+      await expectLater(repo.signIn(SignInMethod.google), throwsA(isA<NotOnline>()));
+
+      firestore.refused['people/u1'] = 'unavailable';
+      await expectLater(repo.signIn(SignInMethod.apple), throwsA(isA<NotOnline>()));
+    });
+
+    test("signs out again and clears the cache when the person can't be read", () async {
+      firestore.refused['people/u1'] = 'permission-denied';
+
+      await expectLater(
+        repo.signIn(SignInMethod.google),
+        throwsA(isA<FirebaseException>().having((e) => e.code, 'code', 'permission-denied')),
+      );
+
+      expect(auth.currentUser, isNull);
+      expect(calls, ['google', 'Google', 'clearCache']);
+    });
+
+    test('a failure to sign out again is reported, and the first error thrown', () async {
+      firestore.refused['people/u1'] = 'unavailable';
+      repo = repoWith(signOutOfGoogle: () => Future.error(Exception('Play services')));
+      final reported = <Object>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) => reported.add(details.exception);
+      addTearDown(() => FlutterError.onError = onError);
+
+      await expectLater(repo.signIn(SignInMethod.google), throwsA(isA<NotOnline>()));
+
+      expect(
+        reported.single,
+        isA<StateError>().having((e) => e.message, 'message', 'Signing out failed'),
+      );
+    });
+
+    test('a sign-in that fails for another reason throws its own error', () async {
+      repo = repoWith(google: () async => throw FirebaseAuthException(code: 'user-disabled'));
+
+      await expectLater(
+        repo.signIn(SignInMethod.google),
+        throwsA(isA<FirebaseAuthException>().having((e) => e.code, 'code', 'user-disabled')),
+      );
     });
 
     test('002-FR-012: a first sign-in creates people/{uid} named from the account', () async {

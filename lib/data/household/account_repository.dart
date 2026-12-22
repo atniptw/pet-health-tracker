@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../domain/person.dart';
+import '../report_failure.dart';
 import '../repositories.dart';
 import 'paths.dart';
 
@@ -54,15 +55,40 @@ class FirestoreAccountRepository implements AccountRepository {
   });
 
   /// At a first sign-in, also creates `people/{uid}` named from the account
-  /// (data-model.md).
+  /// (data-model.md). If their document can't be read or created, signs them
+  /// out again.
   @override
   Future<SignedIn?> signIn(SignInMethod method) async {
     final sheet = switch (method) {
       SignInMethod.google => _google,
       SignInMethod.apple => _apple,
     };
-    final user = (await sheet())?.user;
-    if (user == null) return null;
+    try {
+      final user = (await sheet())?.user;
+      return user == null ? null : await _signedInOrOut(user);
+    } on FirebaseException catch (error) {
+      if (_offlineCodes.contains(error.code)) throw const NotOnline();
+      rethrow;
+    }
+  }
+
+  /// Firebase Auth's and Firestore's error codes for having no connection.
+  static const _offlineCodes = {'network-request-failed', 'unavailable'};
+
+  Future<SignedIn> _signedInOrOut(User user) async {
+    try {
+      return await _signedIn(user);
+    } on Object {
+      try {
+        await signOut();
+      } on Object catch (_, stack) {
+        reportFailure('Signing out', stack);
+      }
+      rethrow;
+    }
+  }
+
+  Future<SignedIn> _signedIn(User user) async {
     final doc = _person(user.uid);
     if ((await doc.get()).exists) return const SignedIn(firstTime: false);
     await doc.set({
