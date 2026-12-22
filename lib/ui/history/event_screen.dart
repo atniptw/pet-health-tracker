@@ -48,7 +48,7 @@ class _EventScreenState extends State<EventScreen> {
   List<Pet> _activePets = const [];
   List<EventType> _offeredTypes = const [];
 
-  late String _petId = widget.event.petId;
+  late String _petId;
   late EventType _type = widget.type;
   late DateTime _when = widget.event.occurredAt;
   late Map<String, Object> _details = widget.event.details;
