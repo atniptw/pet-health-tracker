@@ -14,6 +14,8 @@ class AppScope extends InheritedWidget {
     this.households,
     this.signedIn = false,
     this.household,
+    this.showHousehold,
+    this.asksToBring = false,
     required super.child,
   });
 
@@ -30,6 +32,13 @@ class AppScope extends InheritedWidget {
   /// The household the event log is of; null for the phone's own.
   final Household? household;
 
+  /// Makes one of the person's households the current one and shows its log.
+  final void Function(String householdId)? showHousehold;
+
+  /// Whether to ask where the phone's pets and events go, now that the
+  /// person's household shows instead of them.
+  final bool asksToBring;
+
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
       pets != oldWidget.pets ||
@@ -38,7 +47,8 @@ class AppScope extends InheritedWidget {
       accounts != oldWidget.accounts ||
       households != oldWidget.households ||
       signedIn != oldWidget.signedIn ||
-      household != oldWidget.household;
+      household != oldWidget.household ||
+      asksToBring != oldWidget.asksToBring;
 
   /// The nearest [AppScope] above [context].
   static AppScope of(BuildContext context) {

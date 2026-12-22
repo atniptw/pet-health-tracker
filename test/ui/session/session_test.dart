@@ -210,6 +210,10 @@ void main() {
     LogRepositories log(TestApp app) =>
         LogRepositories(pets: app.pets, eventTypes: app.eventTypes, events: app.events);
 
+    /// Whether there are records on the phone, or the error reading them.
+    late Future<bool> Function() phoneHasRecords;
+    setUp(() => phoneHasRecords = () async => false);
+
     Future<void> pumpSession(WidgetTester tester, {LocalSettings? settings}) => tester.pumpWidget(
       Session(
         phone: log(phone),
@@ -221,6 +225,7 @@ void main() {
           opened.add((id: householdId, uid: uid, log: answer));
           return answer.future;
         },
+        phoneHasRecords: () => phoneHasRecords(),
         loadFailed: App.loadFailed,
         child: const Text('log', textDirection: TextDirection.ltr),
       ),
@@ -556,6 +561,138 @@ void main() {
       expectReported(tester, 'Opening the household');
     });
 
+    group("the phone's records", () {
+      bool asks(WidgetTester tester) => AppScope.of(tester.element(find.text('log'))).asksToBring;
+
+      setUp(() => phoneHasRecords = () async => true);
+
+      testWidgets('002-EC-06: are asked about when a household opens at start-up', (tester) async {
+        await pumpSession(tester);
+        await send(tester, sam);
+        await list(tester, [home]);
+        await answer(tester, 0);
+
+        expect(asks(tester), isTrue);
+      });
+
+      testWidgets('002-EC-06: are asked about at each sign-in, and not while signed out', (
+        tester,
+      ) async {
+        await pumpSession(tester);
+        for (var signIn = 0; signIn < 2; signIn++) {
+          await send(tester, null);
+          expect(asks(tester), isFalse);
+
+          await send(tester, sam);
+          await list(tester, [home]);
+          await answer(tester, signIn);
+          expect(asks(tester), isTrue);
+        }
+      });
+
+      testWidgets('are not asked about when there are none', (tester) async {
+        phoneHasRecords = () async => false;
+        await pumpSession(tester);
+        await send(tester, sam);
+        await list(tester, [home]);
+        await answer(tester, 0);
+
+        expect(asks(tester), isFalse);
+      });
+
+      testWidgets('are not asked about for a household started since signing in', (tester) async {
+        await pumpSession(tester);
+        await send(tester, sam);
+        await list(tester, []);
+        await list(tester, [home]);
+        await answer(tester, 0);
+
+        expect(asks(tester), isFalse);
+      });
+
+      testWidgets('that cannot be read are reported, and the household opens', (tester) async {
+        phoneHasRecords = () => Future.error(readError);
+        await pumpSession(tester);
+        await send(tester, sam);
+        await list(tester, [home]);
+        await answer(tester, 0);
+
+        expectReported(tester, 'Reading the records on the phone');
+        expect(asks(tester), isFalse);
+      });
+    });
+
+    group('a household asked for', () {
+      void ask(WidgetTester tester, String id) =>
+          AppScope.of(tester.element(find.text('log'))).showHousehold!(id);
+
+      Future<LogRepositories> openHome(WidgetTester tester) async {
+        await pumpSession(tester);
+        await send(tester, sam);
+        await list(tester, [home, mum]);
+        return answer(tester, 0);
+      }
+
+      testWidgets('opens in place of the one shown, and becomes the current one', (tester) async {
+        await openHome(tester);
+
+        ask(tester, 'mum');
+        await tester.pumpAndSettle();
+        expect(opened.last.id, 'mum');
+        final shown = await answer(tester, 1);
+
+        expect(shownPets(tester), same(shown.pets));
+        expect(await phone.settings.currentHouseholdId(), 'mum');
+      });
+
+      testWidgets('that is not listed yet opens once it is', (tester) async {
+        final shown = await openHome(tester);
+
+        ask(tester, 'new');
+        await tester.pumpAndSettle();
+        expect(shownPets(tester), same(shown.pets));
+
+        await list(tester, [home, mum, const Household(id: 'new', name: 'New', ownerId: 'sam')]);
+        expect(opened.last.id, 'new');
+      });
+
+      testWidgets('that is the one shown stays open', (tester) async {
+        await openHome(tester);
+
+        ask(tester, 'home');
+        await tester.pumpAndSettle();
+
+        expect(opened, hasLength(1));
+      });
+
+      testWidgets('that fails to open leaves the one shown, which later changes keep', (
+        tester,
+      ) async {
+        final shown = await openHome(tester);
+        ask(tester, 'mum');
+        await tester.pumpAndSettle();
+
+        opened.last.log.completeError(readError);
+        await tester.pumpAndSettle();
+        expectReported(tester, 'Opening the household');
+        expect(shownPets(tester), same(shown.pets));
+
+        await list(tester, [home, const Household(id: 'mum', name: 'Mo', ownerId: 'mum')]);
+        expect(opened, hasLength(2));
+      });
+
+      testWidgets('is forgotten once the person signs out', (tester) async {
+        await openHome(tester);
+        ask(tester, 'new');
+
+        await send(tester, null);
+        await send(tester, sam);
+        await list(tester, [home, const Household(id: 'new', name: 'New', ownerId: 'sam')]);
+
+        expect(opened.last.id, 'home');
+      });
+    });
+
     group('an unfinished move', () {
       const moving = 'Moving your pets and events…';
 
@@ -654,16 +791,57 @@ void main() {
         expect(find.text(App.loadFailed), findsOneWidget);
       });
 
+      testWidgets('002-SC-004: is finished before the next household opens, once the log shown '
+          'is gone', (tester) async {
+        await phone.settings.clearMovingToHousehold();
+        await pumpSession(tester);
+        await send(tester, sam);
+        await list(tester, [home, mum]);
+        await answer(tester, 0);
+        await phone.settings.setMovingToHousehold('mum');
+        await list(tester, [mum]);
+        opened.last.log.completeError(readError);
+        await tester.pumpAndSettle();
+        expectReported(tester, 'Opening the household');
+        expect(households.moves, isEmpty);
+
+        await list(tester, [mum]);
+
+        expect(households.moves.single.id, 'mum');
+        expect(find.text(moving), findsOneWidget);
+        expect(opened.map((household) => household.id), ['home', 'mum']);
+      });
+
       testWidgets('is left to the screen running it while a log is shown', (tester) async {
         await pumpSession(tester);
         await send(tester, null);
         await send(tester, sam);
+        await list(tester, []);
+        await phone.settings.setMovingToHousehold('mum');
 
         await list(tester, [home]);
 
         expect(opened.single.id, 'home');
         expect(households.moves, isEmpty);
         expect(await phone.settings.movingToHousehold(), 'mum');
+      });
+
+      testWidgets('002-SC-004: is finished at sign-in before the household opens, in place of the '
+          'phone log', (tester) async {
+        phoneHasRecords = () async => true;
+        await pumpSession(tester);
+        await send(tester, null);
+        expect(shownPets(tester), same(phone.pets));
+
+        await send(tester, sam);
+        await list(tester, [home, mum]);
+        expect(households.moves.single.id, 'mum');
+        expect(find.text(moving), findsOneWidget);
+        expect(find.text('log'), findsNothing);
+        expect(opened, isEmpty);
+
+        await finish(tester, 0);
+        expect(opened.single.id, 'home');
       });
 
       testWidgets('is still moving while batches keep arriving', (tester) async {

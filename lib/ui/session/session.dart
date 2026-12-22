@@ -24,9 +24,13 @@ typedef OpenHousehold = Future<LogRepositories> Function(String householdId, Str
 /// and keeps the log shown, unless it is of a household the person is no
 /// longer in; while none is shown, it shows [loadFailed].
 ///
-/// While no log is shown, as at start-up, an unfinished move of the phone's
-/// records is finished first, or dropped if the person isn't in the
-/// household it goes to (research §4).
+/// Before the person's first log is shown, and whenever none is, an
+/// unfinished move of the phone's records is finished first, or dropped if
+/// the person isn't in the household it goes to (research §4).
+///
+/// When a household opens as the person's first log after signing in or
+/// starting the app, and [phoneHasRecords], [AppScope.asksToBring] is set. A
+/// household that opens after that doesn't set it.
 class Session extends StatefulWidget {
   const Session({
     super.key,
@@ -35,6 +39,7 @@ class Session extends StatefulWidget {
     required this.households,
     required this.settings,
     required this.openHousehold,
+    required this.phoneHasRecords,
     required this.loadFailed,
     required this.child,
   });
@@ -44,6 +49,9 @@ class Session extends StatefulWidget {
   final HouseholdRepository households;
   final LocalSettings settings;
   final OpenHousehold openHousehold;
+
+  /// Whether there are pets or events on the phone.
+  final Future<bool> Function() phoneHasRecords;
 
   /// Shown when a read fails while no log is shown.
   final String loadFailed;
@@ -69,6 +77,15 @@ class _SessionState extends State<Session> {
 
   /// The household an unfinished move goes to, while it is being finished.
   String? _finishing;
+
+  /// The household asked for with [AppScope.showHousehold], until a log is
+  /// next shown or opening one fails.
+  String? _next;
+
+  /// Whether a log has shown since the person signed in.
+  bool _hasShown = false;
+
+  bool _asksToBring = false;
 
   LogRepositories? _log;
   bool _failed = false;
@@ -107,45 +124,54 @@ class _SessionState extends State<Session> {
     }
     if (_uid != null) _show(null, null);
     setState(() => _uid = person.uid);
+    _hasShown = false;
     _mine = widget.households.watchMine().listen(
       _choose,
       onError: (Object _, StackTrace stack) => _fail('Reading the households', stack),
     );
   }
 
-  /// Keeps showing the household shown if it is among [mine], and opens the
-  /// current one otherwise; shows the phone's log when [mine] is empty. A
-  /// household is saved as the current one once it is shown.
+  /// Opens the household asked for if it is among [mine]. Otherwise keeps
+  /// showing the one shown if it is there, and opens the current one if not;
+  /// shows the phone's log when [mine] is empty. A household is saved as the
+  /// current one once it is shown.
   Future<void> _choose(List<Household> mine) async {
     final request = ++_request;
     _latest = mine;
-    final shown = mine.where((household) => household.id == _household?.id).firstOrNull;
-    if (shown != null) return setState(() => _household = shown);
+    final shown = _byId(mine, _household?.id);
+    final next = _byId(mine, _next);
+    if (shown != null) setState(() => _household = shown);
+    if (shown != null && (next == null || next.id == shown.id)) return;
     final uid = _uid!;
     final Household household;
     final LogRepositories log;
+    final bool asksToBring;
     try {
-      if (_log == null && await _finishesMove(mine, request)) return;
+      if ((_log == null || !_hasShown) && await _finishesMove(mine, request)) return;
       if (request != _request) return;
       if (mine.isEmpty) return _showPhone();
-      household = await _currentAmong(mine);
+      household = next ?? await _currentAmong(mine);
       log = await widget.openHousehold(household.id, uid);
+      asksToBring = !_hasShown && await _phoneHasRecords();
     } on Object catch (_, stack) {
-      if (request == _request) _failToOpen(stack);
+      if (request == _request) _failToOpen(stack, keep: shown != null);
       return;
     }
     if (request != _request) return;
-    _show(household, log);
+    _show(household, log, asksToBring: asksToBring);
     await widget.settings.setCurrentHouseholdId(household.id);
   }
 
-  /// Whether an unfinished move into one of [mine] has to finish before a
-  /// log is shown. Drops a move into any other household.
+  /// Whether an unfinished move into one of [mine] has to finish before
+  /// their log is shown, hiding the phone's. Drops a move into any other household.
   Future<bool> _finishesMove(List<Household> mine, int request) async {
     final householdId = await widget.settings.movingToHousehold();
     if (request != _request || !mounted) return false;
     if (householdId != null && mine.any((household) => household.id == householdId)) {
-      setState(() => _finishing = householdId);
+      setState(() {
+        _finishing = householdId;
+        _log = null;
+      });
       return true;
     }
     setState(() => _finishing = null);
@@ -153,25 +179,48 @@ class _SessionState extends State<Session> {
     return false;
   }
 
-  Future<Household> _currentAmong(List<Household> mine) async {
-    final saved = await widget.settings.currentHouseholdId();
-    return mine.firstWhere((household) => household.id == saved, orElse: () => mine.first);
+  /// A failed read is reported, and leaves the records for the next start.
+  Future<bool> _phoneHasRecords() async {
+    try {
+      return await widget.phoneHasRecords();
+    } on Object catch (_, stack) {
+      reportReadFailure('Reading the records on the phone', stack);
+      return false;
+    }
   }
 
-  /// Hides a household still shown, since the person is no longer in it.
-  void _failToOpen(StackTrace stack) {
-    if (_household != null) _show(null, null);
+  void _showHousehold(String householdId) {
+    _next = householdId;
+    if (_latest case final mine?) unawaited(_choose(mine));
+  }
+
+  static Household? _byId(List<Household> mine, String? id) =>
+      mine.where((household) => household.id == id).firstOrNull;
+
+  Future<Household> _currentAmong(List<Household> mine) async {
+    final saved = await widget.settings.currentHouseholdId();
+    return _byId(mine, saved) ?? mine.first;
+  }
+
+  /// Hides a household still shown, unless told to [keep] it because the
+  /// person is still in it.
+  void _failToOpen(StackTrace stack, {required bool keep}) {
+    _next = null;
+    if (_household != null && !keep) _show(null, null);
     _fail('Opening the household', stack);
   }
 
   void _showPhone() => _show(null, widget.phone);
 
-  void _show(Household? household, LogRepositories? log) {
+  void _show(Household? household, LogRepositories? log, {bool asksToBring = false}) {
     _request++;
+    _hasShown = true;
+    _next = null;
     if (!mounted) return;
     setState(() {
       _household = household;
       _log = log;
+      _asksToBring = asksToBring;
       _finishing = null;
       _failed = false;
     });
@@ -195,6 +244,8 @@ class _SessionState extends State<Session> {
       households: widget.households,
       signedIn: _uid != null,
       household: _household,
+      showHousehold: _showHousehold,
+      asksToBring: _asksToBring,
       child: widget.child,
     ),
   };

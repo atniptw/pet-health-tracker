@@ -59,6 +59,7 @@ Session _session(Database db, LocalEventTypeRepository eventTypes) {
   final auth = FirebaseAuth.instance;
   final firestore = FirebaseFirestore.instance;
   final settings = LocalSettings(db);
+  final records = PhoneRecords(db, eventTypes);
   return Session(
     phone: LogRepositories(
       pets: LocalPetRepository(db, DateTime.now, _ids),
@@ -73,13 +74,7 @@ Session _session(Database db, LocalEventTypeRepository eventTypes) {
       signOutOfGoogle: _signOutOfGoogle,
       clearCache: _clearFirestoreCache,
     ),
-    households: FirestoreHouseholdRepository(
-      auth,
-      firestore,
-      PhoneRecords(db, eventTypes),
-      settings,
-      _ids,
-    ),
+    households: FirestoreHouseholdRepository(auth, firestore, records, settings, _ids),
     settings: settings,
     openHousehold: (householdId, uid) => openHouseholdLog(
       firestore,
@@ -89,6 +84,7 @@ Session _session(Database db, LocalEventTypeRepository eventTypes) {
       householdId: householdId,
       uid: uid,
     ),
+    phoneHasRecords: records.any,
     loadFailed: App.loadFailed,
     child: const App(clock: DateTime.now),
   );

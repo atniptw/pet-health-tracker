@@ -29,6 +29,10 @@ The people who look after the pets take turns, for example a couple and a parent
 - Q: When a member signs out while their phone holds events or changes that haven't reached the household, what happens? → A: They are warned how many would be lost, and can sign out anyway after confirming.
 - Q: When someone who already has an account signs in on a phone holding pets and events logged there while signed out, where do those go? → A: They pick one of their households, or a new household of their own. Same-named pets are matched or kept separate as when joining.
 
+### Session 2026-12-22
+
+- Q: What if someone who signs in on a phone holding pets and events doesn't want to bring them into a household, for example on someone else's phone? → A: They can go back without choosing. Their household's log opens, the pets and events stay on the phone and show again after signing out, and the app asks again the next time it starts.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Start sharing my pets (Priority: P1)
@@ -139,7 +143,7 @@ A person who no longer wants to use the app deletes their account.
 - **EC-03**: A member archives a pet: it is archived for everyone in the household.
 - **EC-04**: A member removes one of the household's own event types from the list: it is removed for everyone, and past events keep it.
 - **EC-05**: Someone signs in on a second phone: they see the same households, pets and events as on their first.
-- **EC-06**: Someone who already has an account signs in on a phone holding pets and events logged there while signed out: they choose one of their households, or a new household of their own, to bring them into, and same-named pets are matched or kept separate as when joining.
+- **EC-06**: Someone who already has an account signs in on a phone holding pets and events logged there while signed out: they choose one of their households, or a new household of their own, to bring them into, and same-named pets are matched or kept separate as when joining. They can also go back without choosing, which leaves them on the phone, and are asked again the next time the app starts.
 - **EC-07**: A person belongs to two households: each one's pets, events and event types are shown only while that household is the one they are in.
 - **EC-08**: A person leaves or is removed from their only household: they are asked to create a new household or join one.
 - **EC-09**: A person is invited to a household while already in one: they join it as well, and keep their existing household.

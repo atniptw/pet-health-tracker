@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pet_health_tracker/domain/household.dart';
 import 'package:pet_health_tracker/ui/app_scope.dart';
 
 import '../support/household_app.dart';
@@ -45,7 +46,7 @@ void main() {
     expect(error, isA<AssertionError>());
   });
 
-  test('updateShouldNotify is true only when a repository changes', () async {
+  test('updateShouldNotify is true only when something it holds changes', () async {
     final first = HouseholdApp(await openTestApp());
     final second = HouseholdApp(await openTestApp());
     AppScope scope([String? changed]) {
@@ -56,12 +57,26 @@ void main() {
         events: from('events').phone.events,
         accounts: from('accounts').accounts,
         households: from('households').households,
+        signedIn: changed == 'signedIn',
+        household: changed == 'household'
+            ? const Household(id: 'home', name: 'Home', ownerId: 'sam')
+            : null,
+        asksToBring: changed == 'asksToBring',
         child: const SizedBox(),
       );
     }
 
     expect(scope().updateShouldNotify(scope()), isFalse);
-    for (final changed in ['pets', 'eventTypes', 'events', 'accounts', 'households']) {
+    for (final changed in [
+      'pets',
+      'eventTypes',
+      'events',
+      'accounts',
+      'households',
+      'signedIn',
+      'household',
+      'asksToBring',
+    ]) {
       expect(scope(changed).updateShouldNotify(scope()), isTrue, reason: changed);
     }
   });

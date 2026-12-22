@@ -65,6 +65,7 @@ void main() {
       await app.addHousehold('home', name: 'Home', petName: 'Mia');
       await signIn();
       await open(tester);
+      await tap(tester, find.byType(BackButton)); // Bring records, for Rex.
 
       await tap(tester, menu);
       expect(items(tester), ['Pets', 'My event types', 'Household', 'Account']);

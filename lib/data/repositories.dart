@@ -211,7 +211,8 @@ abstract interface class HouseholdRepository {
     void Function()? onProgress,
   });
 
-  /// The phone's pets with the same name as a pet in the household.
+  /// The phone's pets with the same name as a pet in the household; none
+  /// while a move into it is unfinished, since it has its answers.
   Future<List<SamePetQuestion>> samePets(String householdId);
 
   /// Throws [ArgumentError] for an invalid name (FR-003).
