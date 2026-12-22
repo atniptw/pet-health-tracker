@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pet_health_tracker/app.dart';
 import 'package:pet_health_tracker/domain/pet.dart';
 import 'package:pet_health_tracker/ui/history/event_tile.dart';
 import 'package:pet_health_tracker/ui/history/type_summary.dart';
@@ -14,9 +13,7 @@ void main() {
       'period', (tester) async {
     final app = await openTestApp(now: DateTime(2026, 12, 31, 12));
     final robot = Robot(tester);
-    await tester.pumpWidget(
-      App(pets: app.pets, eventTypes: app.eventTypes, events: app.events, clock: app.clock),
-    );
+    await tester.pumpWidget(app.whole());
     await tester.pumpAndSettle();
     await robot.addPet('Rex', Species.dog);
 

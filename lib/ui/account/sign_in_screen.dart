@@ -6,7 +6,6 @@ import '../../data/report_failure.dart';
 import '../../data/repositories.dart';
 import '../app_scope.dart';
 import '../household/start_household_screen.dart';
-import 'your_name_screen.dart';
 
 /// Signs in with Google, or with Apple on iOS (FR-001).
 ///
@@ -53,11 +52,7 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   void _startHousehold() => unawaited(
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => YourNameScreen(onSaved: () => StartHouseholdScreen.open(context)),
-      ),
-    ),
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: StartHouseholdScreen.afterName)),
   );
 
   @override

@@ -77,3 +77,6 @@ class Member {
 /// rules accept it (research §7).
 String defaultHouseholdName(String displayName) =>
     cutToNameLimits("$displayName's household").trim();
+
+/// [name] trimmed; throws [ArgumentError] unless it is 1–40 characters.
+String validHouseholdName(String name) => checkedNameLength(name.trim());

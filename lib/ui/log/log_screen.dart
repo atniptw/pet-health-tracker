@@ -10,6 +10,7 @@ import '../app_scope.dart';
 import '../common/active_pets_and_types.dart';
 import '../common/read_failure.dart';
 import '../history/pet_history_screen.dart';
+import '../household/sharing_screens.dart';
 import '../pets/pets_screen.dart';
 import '../types/my_event_types_screen.dart';
 import 'log_sheet.dart';
@@ -21,7 +22,8 @@ import 'type_grid.dart';
 /// that opens the log sheet, and "Something else" for a type in the
 /// caregiver's own words. After a save, a "Saved" message naming the
 /// type and the pet. "History" opens the picked pet's history, and is
-/// disabled while none is picked. Its menu opens Pets and My event types.
+/// disabled while none is picked. Its menu opens Pets, My event types and
+/// the sharing screens. In a household, its title is the household's name.
 ///
 /// With one active pet, that pet is picked and shown as a heading. With
 /// several, the pet choices show, with the pet last logged for picked if it
@@ -199,9 +201,10 @@ class _LogScreenState extends State<LogScreen> {
   Widget build(BuildContext context) {
     final pets = _pets;
     final pickedId = _pickedAmong(pets);
+    final scope = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Log'),
+        title: Text(scope.household?.name ?? 'Log'),
         actions: [
           TextButton(
             onPressed: pickedId == null
@@ -214,6 +217,8 @@ class _LogScreenState extends State<LogScreen> {
             itemBuilder: (_) => [
               PopupMenuItem(onTap: _openPets, child: const Text('Pets')),
               PopupMenuItem(onTap: _openMyEventTypes, child: const Text('My event types')),
+              for (final screen in SharingScreen.offered(scope))
+                PopupMenuItem(onTap: () => screen.open(context), child: Text(screen.label)),
             ],
           ),
         ],

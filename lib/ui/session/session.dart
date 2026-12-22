@@ -61,8 +61,8 @@ class _SessionState extends State<Session> {
   /// The signed-in person whose households are followed.
   String? _uid;
 
-  /// The household whose log is shown.
-  String? _householdId;
+  /// The household whose log is shown, as last read.
+  Household? _household;
 
   /// The person's households as last read.
   List<Household>? _latest;
@@ -106,7 +106,7 @@ class _SessionState extends State<Session> {
       return;
     }
     if (_uid != null) _show(null, null);
-    _uid = person.uid;
+    setState(() => _uid = person.uid);
     _mine = widget.households.watchMine().listen(
       _choose,
       onError: (Object _, StackTrace stack) => _fail('Reading the households', stack),
@@ -119,23 +119,24 @@ class _SessionState extends State<Session> {
   Future<void> _choose(List<Household> mine) async {
     final request = ++_request;
     _latest = mine;
-    if (mine.any((household) => household.id == _householdId)) return;
+    final shown = mine.where((household) => household.id == _household?.id).firstOrNull;
+    if (shown != null) return setState(() => _household = shown);
     final uid = _uid!;
-    final String id;
+    final Household household;
     final LogRepositories log;
     try {
       if (_log == null && await _finishesMove(mine, request)) return;
       if (request != _request) return;
       if (mine.isEmpty) return _showPhone();
-      id = await _currentAmong(mine);
-      log = await widget.openHousehold(id, uid);
+      household = await _currentAmong(mine);
+      log = await widget.openHousehold(household.id, uid);
     } on Object catch (_, stack) {
       if (request == _request) _failToOpen(stack);
       return;
     }
     if (request != _request) return;
-    _show(id, log);
-    await widget.settings.setCurrentHouseholdId(id);
+    _show(household, log);
+    await widget.settings.setCurrentHouseholdId(household.id);
   }
 
   /// Whether an unfinished move into one of [mine] has to finish before a
@@ -152,24 +153,24 @@ class _SessionState extends State<Session> {
     return false;
   }
 
-  Future<String> _currentAmong(List<Household> mine) async {
+  Future<Household> _currentAmong(List<Household> mine) async {
     final saved = await widget.settings.currentHouseholdId();
-    return mine.any((household) => household.id == saved) ? saved! : mine.first.id;
+    return mine.firstWhere((household) => household.id == saved, orElse: () => mine.first);
   }
 
   /// Hides a household still shown, since the person is no longer in it.
   void _failToOpen(StackTrace stack) {
-    if (_householdId != null) _show(null, null);
+    if (_household != null) _show(null, null);
     _fail('Opening the household', stack);
   }
 
   void _showPhone() => _show(null, widget.phone);
 
-  void _show(String? householdId, LogRepositories? log) {
+  void _show(Household? household, LogRepositories? log) {
     _request++;
     if (!mounted) return;
     setState(() {
-      _householdId = householdId;
+      _household = household;
       _log = log;
       _finishing = null;
       _failed = false;
@@ -192,6 +193,8 @@ class _SessionState extends State<Session> {
       events: log.events,
       accounts: widget.accounts,
       households: widget.households,
+      signedIn: _uid != null,
+      household: _household,
       child: widget.child,
     ),
   };

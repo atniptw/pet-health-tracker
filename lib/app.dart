@@ -7,37 +7,21 @@ import 'ui/common/watched_view.dart';
 import 'ui/log/log_screen.dart';
 import 'ui/pets/first_pet_screen.dart';
 
-/// The app on the given repositories: the first pet screen while there are
-/// no active pets, and the log screen otherwise.
+/// The app on the repositories in the [AppScope] above it: the first pet
+/// screen while there are no active pets, and the log screen otherwise.
 class App extends StatelessWidget {
-  const App({
-    super.key,
-    required this.pets,
-    required this.eventTypes,
-    required this.events,
-    required this.clock,
-  });
+  const App({super.key, required this.clock});
 
-  final PetRepository pets;
-  final EventTypeRepository eventTypes;
-  final EventRepository events;
   final Clock clock;
 
   /// Shown when the active pets can't be read before any have been.
   static const loadFailed = "Your pets couldn't be loaded. Close the app and open it again.";
 
   @override
-  Widget build(BuildContext context) {
-    return AppScope(
-      pets: pets,
-      eventTypes: eventTypes,
-      events: events,
-      child: MaterialApp(
-        title: 'Pet Health Tracker',
-        home: _StartScreen(pets: pets, clock: clock),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Pet Health Tracker',
+    home: _StartScreen(clock: clock),
+  );
 }
 
 /// Follows the active pets and shows the screen they call for, keeping the
@@ -46,9 +30,8 @@ class App extends StatelessWidget {
 /// A failed read is reported to the app's error handler and keeps the last
 /// pets read; before any have been read, it shows [App.loadFailed].
 class _StartScreen extends StatefulWidget {
-  const _StartScreen({required this.pets, required this.clock});
+  const _StartScreen({required this.clock});
 
-  final PetRepository pets;
   final Clock clock;
 
   @override
@@ -56,12 +39,18 @@ class _StartScreen extends StatefulWidget {
 }
 
 class _StartScreenState extends State<_StartScreen> {
-  late Stream<List<Pet>> _active = widget.pets.watchActive();
+  PetRepository? _pets;
+  late Stream<List<Pet>> _active;
 
+  /// Before the first build, and whenever [AppScope] holds another pet
+  /// repository than before, follows the active pets in it.
   @override
-  void didUpdateWidget(_StartScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.pets != oldWidget.pets) _active = widget.pets.watchActive();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final pets = AppScope.of(context).pets;
+    if (pets == _pets) return;
+    _pets = pets;
+    _active = pets.watchActive();
   }
 
   @override

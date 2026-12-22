@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pet_health_tracker/app.dart';
 import 'package:pet_health_tracker/data/local/local_event_repository.dart';
 import 'package:pet_health_tracker/data/local/local_event_type_repository.dart';
 import 'package:pet_health_tracker/data/local/local_pet_repository.dart';
@@ -36,12 +37,14 @@ class TestApp {
   final PhoneRecords records;
 
   /// [child] in a [MaterialApp] inside an [AppScope] with these repositories.
-  Widget wrap(Widget child) => AppScope(
-    pets: pets,
-    eventTypes: eventTypes,
-    events: events,
-    child: MaterialApp(home: child),
-  );
+  Widget wrap(Widget child) => _scope(MaterialApp(home: child));
+
+  /// The whole [App] on these repositories, or with [pets] in place of its
+  /// own.
+  Widget whole({PetRepository? pets}) => _scope(App(clock: clock), pets: pets);
+
+  Widget _scope(Widget child, {PetRepository? pets}) =>
+      AppScope(pets: pets ?? this.pets, eventTypes: eventTypes, events: events, child: child);
 }
 
 /// Opens a [TestApp] whose clock always reads [now] (default 2026-11-14 12:00

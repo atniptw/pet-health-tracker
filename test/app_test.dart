@@ -47,9 +47,7 @@ void main() {
   setUp(() async => app = await openTestApp());
 
   Future<void> pumpApp(WidgetTester tester) async {
-    await tester.pumpWidget(
-      App(pets: app.pets, eventTypes: app.eventTypes, events: app.events, clock: app.clock),
-    );
+    await tester.pumpWidget(app.whole());
     await tester.pumpAndSettle();
   }
 
@@ -106,9 +104,7 @@ void main() {
     await pumpApp(tester);
     expect(find.byType(FirstPetScreen), findsOneWidget);
 
-    await tester.pumpWidget(
-      App(pets: other.pets, eventTypes: other.eventTypes, events: other.events, clock: other.clock),
-    );
+    await tester.pumpWidget(other.whole());
     await tester.pumpAndSettle();
 
     expect(find.byType(LogScreen), findsOneWidget);
@@ -121,9 +117,7 @@ void main() {
     setUp(() => pets = ControlledPets());
 
     Future<void> pumpControlled(WidgetTester tester) async {
-      await tester.pumpWidget(
-        App(pets: pets, eventTypes: app.eventTypes, events: app.events, clock: app.clock),
-      );
+      await tester.pumpWidget(app.whole(pets: pets));
       await tester.pumpAndSettle();
     }
 

@@ -66,8 +66,9 @@ abstract interface class HouseholdRepository {
   /// longer a member (research §11).
   Stream<Membership?> watchMyMembership(String householdId);
 
-  /// Creates a household owned by the signed-in person (FR-002), leaving the
-  /// phone's records for [bringPhoneRecords].
+  /// Creates a household owned by the signed-in person (FR-002), or returns
+  /// the one started since they signed in, so that starting twice makes one.
+  /// Leaves the phone's records for [bringPhoneRecords].
   Future<Household> create();
 
   /// Moves the phone's records into an existing household, with each pet id

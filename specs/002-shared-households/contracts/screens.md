@@ -3,7 +3,7 @@
 What this feature adds to spec 001's screens (`specs/001-medical-event-log/contracts/screens.md`), and what changes on them. Widget tests check these behaviors. Wording in quotes is the text shown. Actions a member's level doesn't allow are left out, not disabled (FR-010).
 
 ```text
-Signed out: Log menu ──► "Share with others" ──► Sign in
+Signed out: Log menu, First pet ──► "Share with others" ──► Sign in
                                                  ├─ "Start a household" ──► Your name ──► Log (household)
                                                  └─ "Join a household" ──► Your name ──► Scan ──► Join
 Signed in:  Log app bar ──(household name)──► Households ──► switch, "Join a household"
@@ -11,11 +11,14 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
             │                     ├──► Member (level, hand over, remove)
             │                     └──► "Rename", "Leave", "Delete household"
             └──► Account ──► "Change name", "Sign out", "Delete account"
+            First pet ──► Household, Account
+Signed in, no household yet:  Log menu, First pet ──► "Start a household" ──► Your name ──► Log (household)
+                                                  └─► Account
 ```
 
 ## Sign in
 
-- Opened from "Share with others" in the Log menu while signed out.
+- Opened from "Share with others" in the Log menu and on First pet while signed out.
 - Explains that signing in lets the people they live with see and log for the same pets.
 - "Continue with Google", and "Continue with Apple" on iOS only (FR-001). Closing the sign-in sheet stays on this screen.
 - After a first sign-in: "Start a household" or "Join a household" (FR-002). After a later sign-in, the person's households open directly. If this phone has pets or events, Bring records opens first.
@@ -38,6 +41,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 - Creates the household, named "<name>'s household", with the person as Owner, and moves every pet and event on this phone into it (story 1 scenarios 1–2), then opens Log for it.
 - While moving: "Moving your pets and events…". If it fails: "Your pets and events are still on this phone. Try again when you're online." and "Try again" (research §4). The same shows after 30 seconds without progress, and Log still opens if the move then finishes. "Try again" carries on with the same household and move (user's decisions, 2026-12-22). A failure is also reported, without the records' text.
 - Opens in place of Sign in and Your name, so going back leads to Log.
+- "Start a household" in the Log menu and on First pet opens Your name first, as after a first sign-in. Until the household started has opened, starting one again carries on with that one, and if it has opened by the time "Continue" is tapped, the app goes back to its first screen (SC-004).
 - At start-up, an unfinished move into one of the person's households shows the same messages in place of the app until it has finished, then the current household opens.
 - At start-up, an unfinished move into a household the person isn't in is dropped, and Bring records opens (research §4; user's decision, 2026-12-22).
 
@@ -58,9 +62,14 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 
 - Signed in: the app bar title is the current household's name, which opens Households (FR-018).
 - Menu, signed out: adds "Share with others". Menu, signed in: adds "Household" and "Account".
+- Signed in with no household yet, because they went back before it was created or creating it failed: the person keeps logging on the phone, the title stays "Log", and the menu adds "Start a household" and "Account" (user's decision, 2026-12-22).
 - Pets, events and types are the current household's.
 - If the person's household can't be read when the app opens, or the next one can't be opened once they stop being a member of the current one, the message is 001's: "Your pets couldn't be loaded. Close the app and open it again."
 - When the person stops being a member of the current household: "You're no longer in <household name>", then the next household opens, or Households when there is none (edge cases).
+
+## First pet (changes)
+
+- Under the form, next to "See archived pets": the sharing items Log's menu adds, as text buttons. Signed out, "Share with others"; signed in, "Household" and "Account", or "Start a household" and "Account" with no household yet (user's decision, 2026-12-22).
 
 ## Households
 

@@ -122,9 +122,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Created the emulator snapshot."
-      # The tests run inside the Firebase auth and Firestore emulators. The app
-      # uses neither (its data is in SQLite on the device) and test builds send
-      # no crash reports, so the tests don't touch production.
+      # The tests run inside the Firebase auth and Firestore emulators, which
+      # the app doesn't connect to. They stay signed out, so the app's data is
+      # in SQLite on the device, and test builds send no crash reports, so the
+      # tests don't touch production.
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35

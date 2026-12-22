@@ -18,7 +18,7 @@ Decisions for `plan.md`. The stack is fixed (Flutter + Firebase, the existing pr
 
 ## 3. Signing in
 
-- **Decision**: `firebase_auth` 7.x. Google through `google_sign_in` 7.x on both platforms, passing its ID token to `GoogleAuthProvider.credential`. Apple through `FirebaseAuth.signInWithProvider(AppleAuthProvider())`, offered on iOS only (FR-001). No other providers.
+- **Decision**: `firebase_auth` 7.x. Google through `google_sign_in` 7.x on both platforms, passing its ID token to `GoogleAuthProvider.credential`. Apple through `FirebaseAuth.signInWithProvider(AppleAuthProvider())`, offered on iOS only (FR-001), asking Apple for the person's name, which fills in Your name (FR-012). No other providers.
 - **Rationale**: Both providers are already set up in the Firebase project and the iOS app (`GIDClientID`, the reversed client id URL scheme and the Sign in with Apple entitlement). `firebase_auth` does Apple sign-in natively, so no separate Apple package is needed, and it also revokes Apple's tokens on account deletion (§13).
 - **Alternatives considered**: `sign_in_with_apple`: an extra dependency for what `firebase_auth` does.
 
@@ -74,7 +74,7 @@ Decisions for `plan.md`. The stack is fixed (Flutter + Firebase, the existing pr
 
 ## 12. Signing out
 
-- **Decision**: Before signing out, the app counts the current person's events still waiting to be sent (`hasPendingWrites` in the cached snapshot's metadata). If there are any, it says how many would be lost and signs out only if they confirm (Clarifications 2026-11-29). Signing out then signs out of Firebase and Google, terminates Firestore and clears its local cache, so the household's records are no longer on the phone (edge case), and the app goes back to the SQLite log.
+- **Decision**: Before signing out, the app counts the current person's events still waiting to be sent (`hasPendingWrites` in the cached snapshot's metadata). If there are any, it says how many would be lost and signs out only if they confirm (Clarifications 2026-11-29). Signing out then signs out of Firebase and Google, terminates Firestore and clears its local cache, so the household's records are no longer on the phone (edge case), and the app goes back to the SQLite log. The app keeps using Firestore without a restart: `cloud_firestore`'s plugin drops its native instance when it is terminated and starts a new one at the next call. Writes on their way when the cache is cleared are never answered, so creating a household or moving records after signing in again starts afresh instead of joining what was running.
 - **Rationale**: Clearing the cache is what makes "no longer shown on that phone" hold. Queued writes left behind would otherwise be sent when someone else signs in on that phone.
 
 ## 13. Deleting a household and deleting an account

@@ -22,15 +22,33 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
     this._auth,
     this._firestore,
     this._phone,
-    LocalSettings settings,
+    this._settings,
     this._ids,
-  ) : _move = RecordMove(_firestore, _phone, settings);
+  ) {
+    _auth.authStateChanges().listen((user) {
+      if (user == null) _forgetRunning();
+    });
+  }
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final PhoneRecords _phone;
+  final LocalSettings _settings;
   final IdGenerator _ids;
-  final RecordMove _move;
+
+  late RecordMove _move = RecordMove(_firestore, _phone, _settings);
+
+  /// The household started since signing in, or being created. Kept once it
+  /// is created, since the app offers to start one until it has opened it.
+  Future<Household>? _started;
+
+  /// Signing out clears Firestore's cache, which leaves writes on their way
+  /// unanswered, so what waits for them must not be joined after signing in
+  /// again.
+  void _forgetRunning() {
+    _move = RecordMove(_firestore, _phone, _settings);
+    _started = null;
+  }
 
   String get _uid => _auth.currentUser!.uid;
 
@@ -92,8 +110,17 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
   );
 
   @override
-  Future<Household> create() async {
-    final uid = _uid;
+  Future<Household> create() {
+    if (_started case final started?) return started;
+    late final Future<Household> started;
+    started = _create(_uid).onError((Object error, StackTrace stack) {
+      if (_started == started) _started = null;
+      Error.throwWithStackTrace(error, stack);
+    });
+    return _started = started;
+  }
+
+  Future<Household> _create(String uid) async {
     final person = _firestore.doc(personPath(uid));
     // Read from the server, so a phone that is offline fails here rather
     // than waiting on the batch.
@@ -150,7 +177,9 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
   }
 
   @override
-  Future<void> rename(String householdId, String name) => throw UnimplementedError();
+  Future<void> rename(String householdId, String name) async => _firestore
+      .doc(householdPath(householdId))
+      .update({HouseholdFields.name: validHouseholdName(name)});
 
   @override
   Future<void> setRole(String householdId, String uid, Role role) => throw UnimplementedError();

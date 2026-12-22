@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pet_health_tracker/app.dart';
 import 'package:pet_health_tracker/domain/pet.dart';
 import 'package:pet_health_tracker/ui/history/event_tile.dart';
 import 'package:pet_health_tracker/ui/history/type_summary.dart';
@@ -14,9 +13,7 @@ void main() {
       'the gap grow, then delete it and see the count drop to 1 with no gap', (tester) async {
     final app = await openTestApp(now: DateTime(2026, 11, 14, 12));
     final robot = Robot(tester);
-    await tester.pumpWidget(
-      App(pets: app.pets, eventTypes: app.eventTypes, events: app.events, clock: app.clock),
-    );
+    await tester.pumpWidget(app.whole());
     await tester.pumpAndSettle();
     await robot.addPet('Rex', Species.dog);
     await robot.logEvent('Vomiting', at: DateTime(2026, 11, 10, 8));

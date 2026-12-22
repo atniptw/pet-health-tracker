@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/repositories.dart';
+import '../domain/household.dart';
 
 /// Gives the widgets below it the app's repositories.
 class AppScope extends InheritedWidget {
@@ -11,6 +12,8 @@ class AppScope extends InheritedWidget {
     required this.events,
     this.accounts,
     this.households,
+    this.signedIn = false,
+    this.household,
     required super.child,
   });
 
@@ -22,13 +25,20 @@ class AppScope extends InheritedWidget {
   final AccountRepository? accounts;
   final HouseholdRepository? households;
 
+  final bool signedIn;
+
+  /// The household the event log is of; null for the phone's own.
+  final Household? household;
+
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
       pets != oldWidget.pets ||
       eventTypes != oldWidget.eventTypes ||
       events != oldWidget.events ||
       accounts != oldWidget.accounts ||
-      households != oldWidget.households;
+      households != oldWidget.households ||
+      signedIn != oldWidget.signedIn ||
+      household != oldWidget.household;
 
   /// The nearest [AppScope] above [context].
   static AppScope of(BuildContext context) {
