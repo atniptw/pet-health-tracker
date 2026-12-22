@@ -92,7 +92,7 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
   );
 
   @override
-  Future<Household> create({required bool bringPhoneRecords}) async {
+  Future<Household> create() async {
     final uid = _uid;
     final person = _firestore.doc(personPath(uid));
     // Read from the server, so a phone that is offline fails here rather
@@ -117,13 +117,15 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
         PersonFields.households: FieldValue.arrayUnion([household.id]),
       });
     await batch.commit();
-    if (bringPhoneRecords) await this.bringPhoneRecords(household.id);
     return household;
   }
 
   @override
-  Future<void> bringPhoneRecords(String householdId, {Map<String, String> samePets = const {}}) =>
-      _move.into(householdId, uid: _uid, samePets: samePets);
+  Future<void> bringPhoneRecords(
+    String householdId, {
+    Map<String, String> samePets = const {},
+    void Function()? onProgress,
+  }) => _move.into(householdId, uid: _uid, samePets: samePets, onProgress: onProgress);
 
   /// Asks about every pair whose names match trimmed and ignoring case,
   /// archived pets included, by the phone pet's name.
