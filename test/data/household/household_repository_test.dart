@@ -311,6 +311,18 @@ void main() {
   });
 
   group('samePets', () {
+    test('002-SC-004: asks nothing about a household a move into is unfinished', () async {
+      await pets.add(name: 'Max', species: Species.dog);
+      await addHouseholdPet('home-max', 'Max');
+      expect(await repo.samePets('h1'), hasLength(1));
+
+      await LocalSettings(db).setMovingToHousehold('h1');
+      expect(await repo.samePets('h1'), isEmpty);
+
+      await LocalSettings(db).setMovingToHousehold('h2');
+      expect(await repo.samePets('h1'), hasLength(1));
+    });
+
     test('002-FR-002: finds pets with the same name, trimmed and ignoring case', () async {
       final max = await pets.add(name: 'max', species: Species.dog);
       final bella = await pets.add(name: 'Bella', species: Species.cat);

@@ -4,6 +4,7 @@ import 'data/repositories.dart';
 import 'domain/pet.dart';
 import 'ui/app_scope.dart';
 import 'ui/common/watched_view.dart';
+import 'ui/household/bring_records_screen.dart';
 import 'ui/log/log_screen.dart';
 import 'ui/pets/first_pet_screen.dart';
 
@@ -29,6 +30,8 @@ class App extends StatelessWidget {
 ///
 /// A failed read is reported to the app's error handler and keeps the last
 /// pets read; before any have been read, it shows [App.loadFailed].
+///
+/// Opens Bring records when [AppScope.asksToBring] comes to be set.
 class _StartScreen extends StatefulWidget {
   const _StartScreen({required this.clock});
 
@@ -41,16 +44,22 @@ class _StartScreen extends StatefulWidget {
 class _StartScreenState extends State<_StartScreen> {
   PetRepository? _pets;
   late Stream<List<Pet>> _active;
+  bool _askedToBring = false;
 
   /// Before the first build, and whenever [AppScope] holds another pet
   /// repository than before, follows the active pets in it.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final pets = AppScope.of(context).pets;
-    if (pets == _pets) return;
-    _pets = pets;
-    _active = pets.watchActive();
+    final scope = AppScope.of(context);
+    if (scope.asksToBring && !_askedToBring) {
+      // The navigator can't open a screen while it is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) => BringRecordsScreen.open(context));
+    }
+    _askedToBring = scope.asksToBring;
+    if (scope.pets == _pets) return;
+    _pets = scope.pets;
+    _active = scope.pets.watchActive();
   }
 
   @override

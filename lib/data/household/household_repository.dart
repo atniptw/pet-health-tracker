@@ -155,9 +155,11 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
   }) => _move.into(householdId, uid: _uid, samePets: samePets, onProgress: onProgress);
 
   /// Asks about every pair whose names match trimmed and ignoring case,
-  /// archived pets included, by the phone pet's name.
+  /// archived pets included, by the phone pet's name. An unfinished move into
+  /// the household keeps to the answers it started with.
   @override
   Future<List<SamePetQuestion>> samePets(String householdId) async {
+    if (await _settings.movingToHousehold() == householdId) return const [];
     final phonePets = (await _phone.read()).pets..sort(comparePetsByName);
     final snapshot = await _firestore
         .collection(petsPath(householdId))

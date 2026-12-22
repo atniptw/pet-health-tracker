@@ -12,6 +12,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
             │                     └──► "Rename", "Leave", "Delete household"
             └──► Account ──► "Change name", "Sign out", "Delete account"
             First pet ──► Household, Account
+            (pets or events on the phone) ──► Bring records ──► Log (household)
 Signed in, no household yet:  Log menu, First pet ──► "Start a household" ──► Your name ──► Log (household)
                                                   └─► Account
 ```
@@ -27,9 +28,11 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 ## Bring records
 
 - Shown when someone who already has an account signs in on a phone with pets or events on it (Clarifications 2026-11-29), or opens the app signed in with them still on the phone: after joining (research §6), when the app closed before a move began, or after an unfinished move was dropped (research §4).
+- Asked once each time they sign in or open the app, over their household's Log. In no household, it isn't shown: the phone's log stays, and "Start a household" moves its records. Not asked about a household started or joined since, which sees to the records itself.
+- Going back leads to Log for the household. The pets and events stay on the phone, show again after signing out, and Bring records opens again at the next start (user's decision, 2026-12-22).
 - "Bring the pets and events on this phone into": the person's households, and "A new household of my own".
-- Same-named pets in the household picked get the "Same pet" / "Different pet" question, as in Join.
-- "Bring them" moves them, as in Start a household.
+- Same-named pets in the household picked get the "Same pet" / "Different pet" question, as in Join. "Same pet" answers the phone pet's other questions with "Different pet". If they can't be read, the error is reported and "Your pets and events are still on this phone. Try again when you're online." shows with "Try again". An unfinished move into that household has its answers, so nothing is asked.
+- "Bring them", enabled once a household is picked and each question answered, moves them as in Start a household, then opens Log for that household.
 
 ## Your name
 
@@ -42,8 +45,8 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 - While moving: "Moving your pets and events…". If it fails: "Your pets and events are still on this phone. Try again when you're online." and "Try again" (research §4). The same shows after 30 seconds without progress, and Log still opens if the move then finishes. "Try again" carries on with the same household and move (user's decisions, 2026-12-22). A failure is also reported, without the records' text.
 - Opens in place of Sign in and Your name, so going back leads to Log.
 - "Start a household" in the Log menu and on First pet opens Your name first, as after a first sign-in. Until the household started has opened, starting one again carries on with that one, and if it has opened by the time "Continue" is tapped, the app goes back to its first screen (SC-004).
-- At start-up, an unfinished move into one of the person's households shows the same messages in place of the app until it has finished, then the current household opens.
-- At start-up, an unfinished move into a household the person isn't in is dropped, and Bring records opens (research §4; user's decision, 2026-12-22).
+- At start-up and at sign-in, an unfinished move into one of the person's households shows the same messages in place of the app until it has finished, then the current household opens.
+- At start-up and at sign-in, an unfinished move into a household the person isn't in is dropped, and Bring records opens if they are in another (research §4; user's decision, 2026-12-22).
 
 ## Scan
 
@@ -100,7 +103,7 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 ## Account
 
 - "Change name" (FR-012).
-- "Sign out". With unsent changes: "<n> changes haven't been sent yet and will be lost if you sign out now." with "Sign out anyway" and "Cancel" (Clarifications 2026-11-29). Signed out, the app shows this phone's own log, now empty (edge case).
+- "Sign out". With unsent changes: "<n> changes haven't been sent yet and will be lost if you sign out now." with "Sign out anyway" and "Cancel" (Clarifications 2026-11-29). Signed out, the app shows this phone's own log (edge case), with any pets and events that weren't moved into a household.
 - "Delete account", asking "Delete your account? You'll leave all your households. Events you logged stay, shown as by a former member." While the person owns a household: "You own <household names>. Hand each one to another member or delete it first." (story 6 scenario 2). Asks them to sign in again before deleting (research §13).
 
 ## Pet history and Event (changes)

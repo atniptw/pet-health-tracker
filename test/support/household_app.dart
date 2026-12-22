@@ -81,6 +81,7 @@ class HouseholdApp {
         uid: uid,
       );
     },
+    phoneHasRecords: phone.records.any,
     loadFailed: App.loadFailed,
     child: child,
   );

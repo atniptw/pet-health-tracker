@@ -25,6 +25,9 @@ class PhoneRecords {
     ),
   );
 
+  /// Whether there are pets or events on the phone. Every event has a pet.
+  Future<bool> any() async => (await _db.query('pets', limit: 1)).isNotEmpty;
+
   /// Deletes exactly [records] in one transaction, keeping anything logged
   /// since they were read.
   Future<void> delete(RecordSet records) async {

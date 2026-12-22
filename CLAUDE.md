@@ -37,7 +37,7 @@ The choices Claude made in the earlier autonomous runs, where it would otherwise
 
 ## Project state
 
-Flutter app (package `pet_health_tracker`, org `com.pootzandboogie` (Pootz&Boogie, the author's hobby-project label), iOS + Android only), in its rebuild period (constitution, principle III). The app is the medical event log from spec 001 (`lib/app.dart`). Signed out, its records are stored on the phone in SQLite. Someone who signs in can start a household, which moves them to Firestore (`lib/ui/session/session.dart` picks which records show). The Firestore rules allow what `specs/002-shared-households/contracts/firestore.md` sets out and deny everything else; while deploys are off, the live project's rules may be older. The app before the rebuild is tagged `pre-rebuild`. Crashlytics reports crashes from release builds.
+Flutter app (package `pet_health_tracker`, org `com.pootzandboogie` (Pootz&Boogie, the author's hobby-project label), iOS + Android only), in its rebuild period (constitution, principle III). The app is the medical event log from spec 001 (`lib/app.dart`). Signed out, its records are stored on the phone in SQLite. Someone who signs in can start a household, or bring them into one they are in, which moves them to Firestore (`lib/ui/session/session.dart` picks which records show). The Firestore rules allow what `specs/002-shared-households/contracts/firestore.md` sets out and deny everything else; while deploys are off, the live project's rules may be older. The app before the rebuild is tagged `pre-rebuild`. Crashlytics reports crashes from release builds.
 
 ## CI
 

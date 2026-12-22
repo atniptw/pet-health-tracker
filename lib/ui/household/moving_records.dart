@@ -82,19 +82,29 @@ class _MovingRecordsState extends State<MovingRecords> {
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: _stopped
-            ? [
-                const Text(
-                  "Your pets and events are still on this phone. Try again when you're online.",
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                FilledButton(onPressed: _move, child: const Text('Try again')),
-              ]
-            : const [Text('Moving your pets and events…', textAlign: TextAlign.center)],
-      ),
+      child: _stopped
+          ? StillOnThisPhone(onTryAgain: _move)
+          : const Text('Moving your pets and events…', textAlign: TextAlign.center),
     ),
+  );
+}
+
+/// Says that the records are still on the phone, with "Try again".
+class StillOnThisPhone extends StatelessWidget {
+  const StillOnThisPhone({super.key, required this.onTryAgain});
+
+  final VoidCallback onTryAgain;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text(
+        "Your pets and events are still on this phone. Try again when you're online.",
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 24),
+      FilledButton(onPressed: onTryAgain, child: const Text('Try again')),
+    ],
   );
 }

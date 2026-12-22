@@ -68,6 +68,24 @@ void main() {
     expect(left.events, [later]);
   });
 
+  test(
+    '002-EC-06: any is true with a pet, archived or not, and not with only a custom type',
+    () async {
+      expect(await phone.any(), isFalse);
+
+      final max = await pets.add(name: 'Max', species: Species.dog);
+      await events.log(petId: max.id, type: NewTypeName('Ear shaking'), occurredAt: now);
+      expect(await phone.any(), isTrue);
+      await pets.setArchived(max.id, true);
+      expect(await phone.any(), isTrue);
+
+      final all = await phone.read();
+      await phone.delete((pets: all.pets, types: const [], events: all.events));
+      expect((await phone.read()).types, hasLength(1));
+      expect(await phone.any(), isFalse);
+    },
+  );
+
   test('a deleted custom type is new again when its name is typed', () async {
     final max = await pets.add(name: 'Max', species: Species.dog);
     await events.log(petId: max.id, type: NewTypeName('Ear shaking'), occurredAt: now);
