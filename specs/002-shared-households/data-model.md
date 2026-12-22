@@ -100,7 +100,7 @@ The SQLite `settings` table (001) gains these keys:
 |-----|-------|
 | `current_household_id` | The household the app shows while signed in (FR-018) |
 | `last_logged_pet_id:{householdId}` | The pet most recently logged for in that household (001 research §9) |
-| `moving_to_household` | The household the phone's records are being moved into, until the move has finished (research §4) |
+| `moving_to_household` | The household the phone's records are being moved into, until the move has finished or is dropped because the signed-in person isn't in that household (research §4) |
 | `moving_same_pets` | The pets answered "same pet" in that move, as a JSON object of phone pet ids to household pet ids; absent when there are none, and removed with `moving_to_household` (user's decision while building T016, 2026-12-22) |
 
 The SQLite pets, events and custom types are deleted once they have been moved into a household. 001's `last_logged_pet_id` key stays for logging while signed out.
