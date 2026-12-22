@@ -12,7 +12,7 @@ The project is a [Spec Kit](https://github.com/github/spec-kit) project. Its rul
 
 @.specify/memory/constitution.md
 
-Each commit is staged exactly, reviewed with the `targeted-review` skill, and made with `git commit -q -m "<type>: <subject>"`. The commit gate (`.claude/hooks/review-gate.sh`) denies it until every reviewer `./scripts/required-reviewers.sh` names has passed the staged diff, and allows only `-m`, `-q`, `-s`, `-v`, `--amend`, `--no-edit`, `--allow-empty` and `--dry-run`. `git commit --dry-run -q -m x` names the reviewers still missing. Don't stage while reviewers run. The pre-push hook runs `check.sh` on every push, and CI runs it again with `scripts/tests-changed.sh` and the integration tests on every push to `main` before anything deploys. `docs/dev-workflow/plan.md` has the details.
+Each commit is staged exactly, reviewed with the `targeted-review` skill, and made with `git commit -q -m "<type>: <subject>"`. The commit gate (`.claude/hooks/review-gate.sh`) denies it until every reviewer `./scripts/required-reviewers.sh` names has passed the staged diff, and allows only `-m`, `-q`, `-s`, `-v`, `--amend`, `--no-edit`, `--allow-empty` and `--dry-run`. `git commit --dry-run -q -m x` names the reviewers still missing. Don't stage while reviewers run. The pre-push hook runs `check.sh` on every push, and CI runs it again with `scripts/tests-changed.sh` and the integration tests on every pull request, and on every push to `main` before anything deploys. `docs/dev-workflow/plan.md` has the details.
 
 ## Implementing a task
 
@@ -22,7 +22,7 @@ Each task in a feature's `tasks.md` is one commit. For a task in `specs/<feature
 2. **Test first**: write the tests, putting each covered id in a test's name, for example `testWidgets('001-US1-S3: several pets, none logged for → no pet picked', …)`. Use the wording in the feature's `contracts/screens.md` and the helpers in `test/support/`. Run `./scripts/test.sh <test files>` and see each new test fail for the reason the spec gives. When the fix is already written, `./scripts/fails-without-fix.sh <test files>` runs them against `HEAD`'s `lib/` in a temporary worktree instead, without stashing or changing this checkout.
 3. **Build** until `./scripts/test.sh <test files>` passes, then run `./scripts/check.sh`.
 4. **Done** when `./scripts/spec-coverage.sh specs/<feature>` lists each id on the task's Covers line as covered, `check.sh` passes, and the `targeted-review` skill passes on the staged task. If the task changes code that a `decisions.md` entry names, update that entry's Changed and To undo lines to match. Tick the task in `tasks.md` and add its row to the feature's `build-log.md` before staging, since the commit gate accepts only the diff that was reviewed. Then commit with `git commit -q -m "<type>: <subject>"`.
-5. **Merge** after the last task of each phase: push the branch and open a pull request with `gh`, and rebase-merge it to `main`, where CI runs `check.sh` and the integration tests.
+5. **Merge** after the last task of each phase: push the branch and open a pull request with `gh`. CI runs `check.sh` and the integration tests on it; rebase-merge it to `main` once they pass (`gh pr checks <number> --watch`), where CI runs them again.
 
 Stop rules:
 
@@ -41,7 +41,7 @@ Flutter app (package `pet_health_tracker`, org `com.pootzandboogie` (Pootz&Boogi
 
 ## CI
 
-`.github/workflows/release.yml` runs `scripts/check.sh` and the integration tests on an Android emulator on every push to `main`, then deploys Firestore rules and uploads to the Play internal testing track (fastlane, `android/fastlane/`). Deploy jobs are gated by repo variables (`FIRESTORE_RULES_DEPLOY_ENABLED`, `ANDROID_DEPLOY_ENABLED`, `IOS_DEPLOY_ENABLED`). Android deploys roll out straight to internal testers and iOS deploys upload to TestFlight (`ios/fastlane/`). All three variables are `false` for the rebuild period, so pushes to `main` run the checks and integration tests but deploy nothing. There is no production release yet: builds go only to Play internal testing and TestFlight. Setup steps and secrets are in `docs/ci.md`.
+`.github/workflows/release.yml` runs `scripts/check.sh` and the integration tests on an Android emulator on every pull request and every push to `main`. After a push to `main` it then deploys Firestore rules and uploads to the Play internal testing track (fastlane, `android/fastlane/`). Deploy jobs are gated by repo variables (`FIRESTORE_RULES_DEPLOY_ENABLED`, `ANDROID_DEPLOY_ENABLED`, `IOS_DEPLOY_ENABLED`). Android deploys roll out straight to internal testers and iOS deploys upload to TestFlight (`ios/fastlane/`). All three variables are `false` for the rebuild period, so pushes to `main` run the checks and integration tests but deploy nothing. There is no production release yet: builds go only to Play internal testing and TestFlight. Setup steps and secrets are in `docs/ci.md`.
 
 ## Specs and design docs
 
