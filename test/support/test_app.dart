@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_health_tracker/data/local/local_event_repository.dart';
 import 'package:pet_health_tracker/data/local/local_event_type_repository.dart';
 import 'package:pet_health_tracker/data/local/local_pet_repository.dart';
+import 'package:pet_health_tracker/data/local/local_settings.dart';
+import 'package:pet_health_tracker/data/local/phone_records.dart';
 import 'package:pet_health_tracker/data/repositories.dart';
 import 'package:pet_health_tracker/ui/app_scope.dart';
 
@@ -10,7 +12,15 @@ import 'test_database.dart';
 
 /// The local repositories on an in-memory database, for screen tests.
 class TestApp {
-  TestApp._(this.pets, this.eventTypes, this.events, this.clock);
+  TestApp._(
+    this.pets,
+    this.eventTypes,
+    this.events,
+    this.clock, {
+    required this.ids,
+    required this.settings,
+    required this.records,
+  });
 
   final PetRepository pets;
   final EventTypeRepository eventTypes;
@@ -18,6 +28,12 @@ class TestApp {
 
   /// The clock the repositories read, for screens that take one.
   final Clock clock;
+
+  /// The ids the repositories use, counting on.
+  final IdGenerator ids;
+
+  final LocalSettings settings;
+  final PhoneRecords records;
 
   /// [child] in a [MaterialApp] inside an [AppScope] with these repositories.
   Widget wrap(Widget child) => AppScope(
@@ -44,5 +60,8 @@ Future<TestApp> openTestApp({DateTime? now}) async {
     eventTypes,
     LocalEventRepository(db, eventTypes, clock, ids),
     clock,
+    ids: ids,
+    settings: LocalSettings(db),
+    records: PhoneRecords(db, eventTypes),
   );
 }

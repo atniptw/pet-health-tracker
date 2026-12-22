@@ -116,6 +116,15 @@ abstract interface class EventRepository {
   Future<String?> lastLoggedPetId();
 }
 
+/// The repositories of one event log: the phone's own, or a household's.
+class LogRepositories {
+  const LogRepositories({required this.pets, required this.eventTypes, required this.events});
+
+  final PetRepository pets;
+  final EventTypeRepository eventTypes;
+  final EventRepository events;
+}
+
 /// The current time: `DateTime.now` in the app, fixed in tests.
 typedef Clock = DateTime Function();
 
