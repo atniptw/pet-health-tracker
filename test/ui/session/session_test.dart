@@ -171,6 +171,26 @@ void main() {
       expect(scope.accounts, same(app.accounts));
       expect(scope.households, same(app.households));
     });
+
+    testWidgets("002-FR-003 002-FR-018: Log's title is the household's name, following a rename", (
+      tester,
+    ) async {
+      await app.addHousehold('home', name: 'Home', petName: 'Mia');
+      await pumpLog(tester);
+      expect(find.widgetWithText(AppBar, 'Log'), findsOneWidget);
+
+      await app.accounts.signIn(SignInMethod.google);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Home'), findsOneWidget);
+
+      await app.households.rename('home', 'The Smiths');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'The Smiths'), findsOneWidget);
+
+      await app.accounts.signOut();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Log'), findsOneWidget);
+    });
   });
 
   group('following the person and their households', () {
@@ -250,6 +270,30 @@ void main() {
 
       expect(shownPets(tester), same(phone.pets));
       expect(opened, isEmpty);
+    });
+
+    testWidgets('says who is signed in and which household is shown, as they change', (
+      tester,
+    ) async {
+      (bool, Household?) shown() {
+        final scope = AppScope.of(tester.element(find.text('log')));
+        return (scope.signedIn, scope.household);
+      }
+
+      await pumpSession(tester);
+      await send(tester, null);
+      expect(shown(), (false, null));
+
+      await send(tester, sam);
+      expect(shown(), (true, null));
+
+      await list(tester, [home, mum]);
+      expect(shown(), (true, null));
+      await answer(tester, 0);
+      expect(shown(), (true, home));
+
+      await send(tester, null);
+      expect(shown(), (false, null));
     });
 
     testWidgets('002-FR-018: with no current household, the first by name becomes it', (

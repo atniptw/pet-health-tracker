@@ -32,3 +32,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T017 | 3 | comment-hygiene 2, docs-sync 1, flutter-lifecycle 2, test-quality 4 | — | — | — | — |
 | T018 | 2 | clean-code 1, docs-sync 1, flutter-lifecycle 1, security 1, test-quality 3 | — | — | — | — |
 | T019 | 2 | comment-hygiene 1, docs-sync 1, flutter-lifecycle 1, test-quality 7 | — | — | chose what happens when a move doesn't finish: "Try again" keeps to the same household, 30 seconds without progress offers it, and a move into a household the person isn't in is dropped | — |
+| T020 | 2 | docs-sync 3, flutter-lifecycle 1, test-quality 4 | 2 | 3 | chose that "Share with others" is also on "Add your first pet", and that someone signed in with no household yet keeps logging on the phone, with "Start a household" and "Account" in the menu | — |

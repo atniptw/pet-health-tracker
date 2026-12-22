@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pet_health_tracker/app.dart';
 import 'package:pet_health_tracker/domain/pet.dart';
 
 import '../support/robot.dart';
@@ -10,9 +9,7 @@ void main() {
       'Seizure yesterday and "Ear shaking" in the caregiver\'s own words', (tester) async {
     final app = await openTestApp(now: DateTime(2026, 11, 14, 12));
     final robot = Robot(tester);
-    await tester.pumpWidget(
-      App(pets: app.pets, eventTypes: app.eventTypes, events: app.events, clock: app.clock),
-    );
+    await tester.pumpWidget(app.whole());
     await tester.pumpAndSettle();
 
     await robot.addPet('Rex', Species.dog);

@@ -2,6 +2,8 @@
 // @sealed, as fake_cloud_firestore's own do.
 // ignore_for_file: subtype_of_sealed_class
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -31,6 +33,20 @@ class _Firestore extends FakeFirebaseFirestore {
   /// Whether reads from the server fail, while the phone still has its cache.
   bool offline = false;
 
+  /// Whether reads from the server are never answered, as when Firestore's
+  /// cache is cleared meanwhile.
+  bool unanswered = false;
+
+  /// The reads not answered, for a test to end.
+  final lost = <Completer<Object?>>[];
+
+  Future<T> _fromServer<T>() {
+    if (!unanswered) return Future.error(_failure('unavailable'));
+    final read = Completer<T>();
+    lost.add(read);
+    return read.future;
+  }
+
   final snapshots = <String, Stream<DocumentSnapshot<_Data>> Function(bool metadataChanges)>{};
 
   @override
@@ -38,13 +54,13 @@ class _Firestore extends FakeFirebaseFirestore {
     final doc = super.doc(documentPath);
     final followed = snapshots[documentPath];
     if (followed != null) return _FollowedDoc(followed);
-    return offline ? _OfflineDoc(doc) : doc;
+    return offline || unanswered ? _OfflineDoc(this, doc) : doc;
   }
 
   @override
   CollectionReference<_Data> collection(String collectionPath) {
     final collection = super.collection(collectionPath);
-    return offline ? _OfflineCollection(collection) : collection;
+    return offline || unanswered ? _OfflineCollection(this, collection) : collection;
   }
 }
 
@@ -61,23 +77,25 @@ class _FollowedDoc extends Fake implements DocumentReference<_Data> {
 }
 
 class _OfflineDoc extends Fake implements DocumentReference<_Data> {
-  _OfflineDoc(this._doc);
+  _OfflineDoc(this._firestore, this._doc);
 
+  final _Firestore _firestore;
   final DocumentReference<_Data> _doc;
 
   @override
   Future<DocumentSnapshot<_Data>> get([GetOptions? options]) =>
-      options?.source == Source.server ? Future.error(_failure('unavailable')) : _doc.get();
+      options?.source == Source.server ? _firestore._fromServer() : _doc.get();
 }
 
 class _OfflineCollection extends Fake implements CollectionReference<_Data> {
-  _OfflineCollection(this._collection);
+  _OfflineCollection(this._firestore, this._collection);
 
+  final _Firestore _firestore;
   final CollectionReference<_Data> _collection;
 
   @override
   Future<QuerySnapshot<_Data>> get([GetOptions? options]) =>
-      options?.source == Source.server ? Future.error(_failure('unavailable')) : _collection.get();
+      options?.source == Source.server ? _firestore._fromServer() : _collection.get();
 }
 
 class _Snapshot extends Fake implements DocumentSnapshot<_Data> {
@@ -113,6 +131,7 @@ void main() {
   late Database db;
   late LocalPetRepository pets;
   late LocalEventRepository events;
+  late MockFirebaseAuth auth;
   late FirestoreHouseholdRepository repo;
 
   setUp(() async {
@@ -123,12 +142,14 @@ void main() {
     pets = LocalPetRepository(db, () => now, nextId);
     final types = await LocalEventTypeRepository.open(db, nextId);
     events = LocalEventRepository(db, types, () => now, nextId);
+    auth = MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'u1'));
+    var households = 0;
     repo = FirestoreHouseholdRepository(
-      MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'u1')),
+      auth,
       firestore,
       PhoneRecords(db, types),
       LocalSettings(db),
-      () => 'new-home',
+      () => ++households == 1 ? 'new-home' : 'new-home-$households',
     );
     await firestore.doc('people/u1').set({
       'displayName': 'Sam',
@@ -224,15 +245,57 @@ void main() {
       expect(await ids('households/new-home/pets'), isEmpty);
       expect(await pets.watchActive().first, [max]);
     });
+
+    test('002-SC-004: run again while or after one is created, returns that one', () async {
+      final both = await Future.wait([repo.create(), repo.create()]);
+
+      expect(both.map((household) => household.id), ['new-home', 'new-home']);
+      expect((await repo.create()).id, 'new-home');
+      expect(await ids('households'), ['new-home']);
+    });
   });
 
-  test('create fails offline, starting no household', () async {
+  test('002-SC-004: after signing out and in again, creating and moving start afresh rather than '
+      'waiting for an answer that was lost', () async {
+    final max = await pets.add(name: 'Max', species: Species.dog);
+    firestore.unanswered = true;
+    unawaited(repo.create());
+    unawaited(repo.bringPhoneRecords('h1'));
+    await pumpEventQueue();
+
+    await auth.signOut();
+    await pumpEventQueue();
+    await auth.signInWithCredential(null);
+    firestore.unanswered = false;
+
+    expect((await repo.create()).ownerId, 'u1');
+    await repo.bringPhoneRecords('h1');
+    expect(await ids('households/h1/pets'), [max.id]);
+  });
+
+  test('002-SC-004: a creation from before signing out that ends late leaves the one running to '
+      'be joined', () async {
+    firestore.unanswered = true;
+    final before = repo.create();
+    await auth.signOut();
+    await pumpEventQueue();
+    await auth.signInWithCredential(null);
+    final running = repo.create();
+
+    firestore.lost.first.completeError(_failure('cancelled'));
+    await expectLater(before, throwsA(isA<FirebaseException>()));
+
+    expect(repo.create(), same(running));
+  });
+
+  test('create fails offline, starting no household, and works once online', () async {
     firestore.offline = true;
 
     await expectLater(repo.create(), throwsA(isA<FirebaseException>()));
 
     firestore.offline = false;
     expect(await ids('households'), isEmpty);
+    expect((await repo.create()).name, "Sam's household");
   });
 
   test("002-FR-002: bringPhoneRecords moves the phone's records, logged by the person", () async {
@@ -430,8 +493,24 @@ void main() {
     ]);
   });
 
-  test('the actions on an existing household are not available', () {
-    expect(() => repo.rename('h1', 'Home'), throwsUnimplementedError);
+  test('002-FR-003: rename saves the trimmed name and nothing else', () async {
+    await addHousehold('h1', 'Home');
+
+    await repo.rename('h1', ' The Smiths ');
+
+    expect(await doc('households/h1'), {'name': 'The Smiths', 'ownerId': 'u1'});
+  });
+
+  test('002-FR-003: rename refuses a blank or 41-character name and changes nothing', () async {
+    await addHousehold('h1', 'Home');
+
+    await expectLater(repo.rename('h1', '  '), throwsArgumentError);
+    await expectLater(repo.rename('h1', 'a' * 41), throwsArgumentError);
+
+    expect((await doc('households/h1'))?['name'], 'Home');
+  });
+
+  test('the other actions on an existing household are not available', () {
     expect(() => repo.setRole('h1', 'u2', Role.admin), throwsUnimplementedError);
     expect(() => repo.handOver('h1', 'u2'), throwsUnimplementedError);
     expect(() => repo.remove('h1', 'u2'), throwsUnimplementedError);

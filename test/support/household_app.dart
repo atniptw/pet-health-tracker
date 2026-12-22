@@ -19,7 +19,7 @@ class _Auth extends MockFirebaseAuth {
 
   @override
   Stream<User?> authStateChanges() => Stream.multi((out) {
-    if (currentUser != null) out.add(currentUser);
+    out.add(currentUser);
     final changes = super.authStateChanges().listen(out.add);
     out.onCancel = changes.cancel;
   });
@@ -53,25 +53,36 @@ class HouseholdApp {
   late final AccountRepository accounts;
   late final HouseholdRepository households;
 
+  /// Completes when a household's log may open.
+  Future<void>? mayOpen;
+
   /// A sign-in sheet that signs in as Sam.
   Future<UserCredential?> signInSheet() => auth.signInWithCredential(null);
 
   /// [child] in a [MaterialApp] inside the app's [Session].
-  Widget wrap(Widget child) => Session(
+  Widget wrap(Widget child) => _session(MaterialApp(home: child));
+
+  /// The whole [App] inside its [Session].
+  Widget whole() => _session(App(clock: phone.clock));
+
+  Widget _session(Widget child) => Session(
     phone: LogRepositories(pets: phone.pets, eventTypes: phone.eventTypes, events: phone.events),
     accounts: accounts,
     households: households,
     settings: phone.settings,
-    openHousehold: (householdId, uid) => openHouseholdLog(
-      firestore,
-      phone.settings,
-      phone.clock,
-      phone.ids,
-      householdId: householdId,
-      uid: uid,
-    ),
+    openHousehold: (householdId, uid) async {
+      await mayOpen;
+      return openHouseholdLog(
+        firestore,
+        phone.settings,
+        phone.clock,
+        phone.ids,
+        householdId: householdId,
+        uid: uid,
+      );
+    },
     loadFailed: App.loadFailed,
-    child: MaterialApp(home: child),
+    child: child,
   );
 
   /// Adds the household [id], owned by Sam, holding a dog named [petName],

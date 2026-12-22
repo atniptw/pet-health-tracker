@@ -67,7 +67,7 @@ class FirestoreAccountRepository implements AccountRepository {
       final user = (await sheet())?.user;
       return user == null ? null : await _signedInOrOut(user);
     } on FirebaseException catch (error) {
-      if (_offlineCodes.contains(error.code)) throw const NotOnline();
+      if (_offlineCodes.contains(error.code)) throw NotOnline();
       rethrow;
     }
   }

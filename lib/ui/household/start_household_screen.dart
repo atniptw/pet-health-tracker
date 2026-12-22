@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/repositories.dart';
 import '../../domain/household.dart';
+import '../account/your_name_screen.dart';
 import '../app_scope.dart';
 import 'moving_records.dart';
 
@@ -15,6 +16,15 @@ class StartHouseholdScreen extends StatefulWidget {
   static void open(BuildContext context) => Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(builder: (_) => const StartHouseholdScreen()),
     (route) => route.isFirst,
+  );
+
+  /// Asks for the person's name, then opens the screen. If a household
+  /// started earlier has opened meanwhile, goes back to the app's first
+  /// screen instead.
+  static Widget afterName(BuildContext context) => YourNameScreen(
+    onSaved: () => AppScope.of(context).household == null
+        ? open(context)
+        : Navigator.of(context).popUntil((route) => route.isFirst),
   );
 
   @override
