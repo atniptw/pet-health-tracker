@@ -7,6 +7,7 @@ import '../event_checks.dart';
 import '../repositories.dart';
 import 'change_signal.dart';
 import 'local_event_type_repository.dart';
+import 'rows.dart';
 
 const _lastLoggedPet = 'last_logged_pet_id';
 
@@ -31,13 +32,13 @@ class LocalEventRepository implements EventRepository {
       whereArgs: [petId],
       orderBy: 'occurred_at DESC, created_at DESC, id DESC',
     );
-    return rows.map(_fromRow).toList();
+    return rows.map(eventFromRow).toList();
   });
 
   @override
   Stream<MedicalEvent?> watch(String id) => _changes.watch(() async {
     final rows = await _db.query('events', where: 'id = ?', whereArgs: [id]);
-    return rows.isEmpty ? null : _fromRow(rows.single);
+    return rows.isEmpty ? null : eventFromRow(rows.single);
   });
 
   @override
@@ -152,18 +153,4 @@ class LocalEventRepository implements EventRepository {
     'note': checked.note,
     'updated_at': now.millisecondsSinceEpoch,
   };
-
-  static MedicalEvent _fromRow(Map<String, Object?> row) => MedicalEvent(
-    id: row['id']! as String,
-    petId: row['pet_id']! as String,
-    typeId: row['type_id']! as String,
-    occurredAt: _utc(row['occurred_at']),
-    details: (jsonDecode(row['details']! as String) as Map<String, dynamic>).cast<String, Object>(),
-    note: row['note'] as String?,
-    createdAt: _utc(row['created_at']),
-    updatedAt: _utc(row['updated_at']),
-  );
-
-  static DateTime _utc(Object? millis) =>
-      DateTime.fromMillisecondsSinceEpoch(millis! as int, isUtc: true);
 }

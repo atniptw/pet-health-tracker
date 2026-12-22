@@ -15,13 +15,14 @@ import 'queued_write.dart';
 class HouseholdEventTypeRepository implements EventTypeRepository {
   HouseholdEventTypeRepository._(this._types);
 
-  /// Opens the repository with the custom types already loaded.
+  /// Opens the repository with the custom types already loaded from [source].
   static Future<HouseholdEventTypeRepository> open(
     FirebaseFirestore firestore,
-    String householdId,
-  ) async {
+    String householdId, {
+    Source source = Source.serverAndCache,
+  }) async {
     final repo = HouseholdEventTypeRepository._(firestore.collection(eventTypesPath(householdId)));
-    repo._keep(await repo._types.get());
+    repo._keep(await repo._types.get(GetOptions(source: source)));
     return repo;
   }
 
@@ -74,7 +75,14 @@ class HouseholdEventTypeRepository implements EventTypeRepository {
   /// The detail questions of the type [choice] names.
   Future<List<DetailQuestion>> questionsFor(TypeChoice choice) => types.questionsFor(this, choice);
 
-  String _resolveName(WriteBatch batch, String typed) {
+  /// The id [phoneType], a custom type from the phone, has here, adding its
+  /// write to [batch]: as typing its name would, except that a removed type
+  /// leaves a matching one as it is, and is added as removed when there is
+  /// none (research §4).
+  String resolveMoved(WriteBatch batch, EventType phoneType) =>
+      _resolveName(batch, phoneType.name, removed: phoneType.removed);
+
+  String _resolveName(WriteBatch batch, String typed, {bool removed = false}) {
     final name = validTypeName(typed);
     final key = matchKey(name);
     final builtIn = types.typeWithKey(builtInEventTypes, key);
@@ -85,9 +93,9 @@ class HouseholdEventTypeRepository implements EventTypeRepository {
       batch.set(_types.doc(id), {
         EventTypeFields.name: name,
         EventTypeFields.matchKey: key,
-        EventTypeFields.removed: false,
+        EventTypeFields.removed: removed,
       });
-    } else if (known.removed) {
+    } else if (known.removed && !removed) {
       batch.update(_types.doc(id), {EventTypeFields.removed: false});
     }
     return id;

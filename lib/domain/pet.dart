@@ -66,3 +66,7 @@ class Pet {
 
 /// [name] trimmed; throws [ArgumentError] unless it is 1–40 characters.
 String validPetName(String name) => checkedNameLength(name.trim());
+
+/// Orders pets by name ignoring case, then by id, so pets with the same name
+/// keep their places.
+final comparePetsByName = byName<Pet>(name: (pet) => pet.name, id: (pet) => pet.id);

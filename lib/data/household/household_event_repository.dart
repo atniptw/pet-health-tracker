@@ -4,6 +4,7 @@ import '../../domain/medical_event.dart';
 import '../event_checks.dart';
 import '../local/local_settings.dart';
 import '../repositories.dart';
+import 'documents.dart';
 import 'household_event_type_repository.dart';
 import 'paths.dart';
 import 'queued_write.dart';
@@ -40,11 +41,11 @@ class HouseholdEventRepository implements EventRepository {
   Stream<List<MedicalEvent>> watchForPet(String petId) => _events
       .where(EventFields.petId, isEqualTo: petId)
       .snapshots()
-      .map((snapshot) => snapshot.docs.map(_fromDoc).toList()..sort(_newestFirst));
+      .map((snapshot) => snapshot.docs.map(eventFromDoc).toList()..sort(_newestFirst));
 
   @override
   Stream<MedicalEvent?> watch(String id) =>
-      _events.doc(id).snapshots().map((doc) => doc.exists ? _fromDoc(doc) : null);
+      _events.doc(id).snapshots().map((doc) => doc.exists ? eventFromDoc(doc) : null);
 
   @override
   Future<MedicalEvent> log({
@@ -70,11 +71,7 @@ class HouseholdEventRepository implements EventRepository {
       updatedAt: now,
       loggedBy: _uid,
     );
-    batch.set(_events.doc(event.id), {
-      ..._fields(petId, typeId, checked, now),
-      EventFields.createdAt: Timestamp.fromDate(now),
-      EventFields.loggedBy: _uid,
-    });
+    batch.set(_events.doc(event.id), eventToDoc(event));
     await _settings.setLastLoggedPetId(_householdId, petId);
     queueWrite('Logging an event', batch.commit);
     return event;
@@ -96,7 +93,7 @@ class HouseholdEventRepository implements EventRepository {
     final batch = _firestore.batch();
     final typeId = await _types.resolveForSave(batch, type);
     batch.update(_events.doc(id), {
-      ..._fields(petId, typeId, checked, now),
+      ...changeableEventFields(petId, typeId, checked, now),
       EventFields.editedBy: _uid,
       EventFields.editedAt: FieldValue.serverTimestamp(),
     });
@@ -129,43 +126,10 @@ class HouseholdEventRepository implements EventRepository {
     }
   }
 
-  static Map<String, Object?> _fields(
-    String petId,
-    String typeId,
-    CheckedEvent checked,
-    DateTime now,
-  ) => {
-    EventFields.petId: petId,
-    EventFields.typeId: typeId,
-    EventFields.occurredAt: Timestamp.fromDate(checked.occurredAt),
-    EventFields.details: checked.details,
-    EventFields.note: checked.note,
-    EventFields.updatedAt: Timestamp.fromDate(now),
-  };
-
   static int _newestFirst(MedicalEvent a, MedicalEvent b) {
     final byTime = b.occurredAt.compareTo(a.occurredAt);
     if (byTime != 0) return byTime;
     final byLogged = b.createdAt.compareTo(a.createdAt);
     return byLogged != 0 ? byLogged : b.id.compareTo(a.id);
   }
-
-  static MedicalEvent _fromDoc(DocumentSnapshot<Map<String, Object?>> doc) {
-    final data = doc.data()!;
-    return MedicalEvent(
-      id: doc.id,
-      petId: data[EventFields.petId]! as String,
-      typeId: data[EventFields.typeId]! as String,
-      occurredAt: _utc(data[EventFields.occurredAt]),
-      details: (data[EventFields.details]! as Map<String, Object?>).cast<String, Object>(),
-      note: data[EventFields.note] as String?,
-      createdAt: _utc(data[EventFields.createdAt]),
-      updatedAt: _utc(data[EventFields.updatedAt]),
-      loggedBy: data[EventFields.loggedBy]! as String,
-      editedBy: data[EventFields.editedBy] as String?,
-      editedAt: data[EventFields.editedAt] == null ? null : _utc(data[EventFields.editedAt]),
-    );
-  }
-
-  static DateTime _utc(Object? timestamp) => (timestamp! as Timestamp).toDate().toUtc();
 }

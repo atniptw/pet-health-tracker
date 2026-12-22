@@ -28,3 +28,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T014 | 3 | docs-sync 1, flutter-lifecycle 1, security 1, test-quality 2 | 1 | 3 | chose that `editedAt` is the server's time | — |
 | T015 | 2 | clean-code 1, comment-hygiene 3, flutter-lifecycle 1, security 1, test-quality 1 | 1 | 3 | chose that a first sign-in creates `people/{uid}` with the account's name, cut to 40 characters and 400 UTF-16 code units, or "Me" | — |
 | T040 | 1 | — | — | — | — | — |
+| T016 | 2 | docs-sync 2, security 1, test-quality 4 | 2 | 3 | chose to save the "same pet" answers on the phone (`moving_same_pets`), and that a resumed move skips the pets and events that have arrived | — |

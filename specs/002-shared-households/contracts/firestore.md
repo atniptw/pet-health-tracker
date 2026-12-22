@@ -74,7 +74,7 @@ Terms:
 |--------|--------------|
 | read | member of h |
 | create | member of h; `loggedBy` is the caller; `petId` and `typeId` strings; `occurredAt`, `createdAt` and `updatedAt` timestamps; `details` a map; `note` absent, null or a string of up to 10,000 by `string.size()` (the app checks 1000 characters and 10,000 UTF-16 code units, research §7); no `editedBy` or `editedAt` |
-| update | member of h; `loggedBy` and `createdAt` unchanged; `editedBy` is the caller and `editedAt` a timestamp no later than `request.time`; the other fields as on create (FR-006, FR-009). Or unchanged data, so moving the phone's records again is allowed (research §4) |
+| update | member of h; `loggedBy` and `createdAt` unchanged; `editedBy` is the caller and `editedAt` a timestamp no later than `request.time`; the other fields as on create (FR-006, FR-009). Or unchanged data, so sending a moved record again is allowed (research §4) |
 | delete | member of h (FR-009 Member) |
 
 ## Indexes
