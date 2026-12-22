@@ -23,7 +23,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 
 ## Bring records
 
-- Shown when someone who already has an account signs in on a phone with pets or events on it (Clarifications 2026-11-29), or opens the app signed in with them still on the phone after joining (research §6).
+- Shown when someone who already has an account signs in on a phone with pets or events on it (Clarifications 2026-11-29), or opens the app signed in with them still on the phone: after joining (research §6), when the app closed before a move began, or after an unfinished move was dropped (research §4).
 - "Bring the pets and events on this phone into": the person's households, and "A new household of my own".
 - Same-named pets in the household picked get the "Same pet" / "Different pet" question, as in Join.
 - "Bring them" moves them, as in Start a household.
@@ -35,7 +35,8 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 ## Start a household
 
 - Creates the household, named "<name>'s household", with the person as Owner, and moves every pet and event on this phone into it (story 1 scenarios 1–2), then opens Log for it.
-- While moving: "Moving your pets and events…". If it fails: "Your pets and events are still on this phone. Try again when you're online." and "Try again" (research §4).
+- While moving: "Moving your pets and events…". If it fails: "Your pets and events are still on this phone. Try again when you're online." and "Try again" (research §4). The same shows after 30 seconds without progress, and Log still opens if the move then finishes. "Try again" carries on with the same household and move (user's decisions, 2026-12-22).
+- At start-up, an unfinished move into a household the person isn't in is dropped, and Bring records opens (research §4; user's decision, 2026-12-22).
 
 ## Scan
 
