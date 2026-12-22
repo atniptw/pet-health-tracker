@@ -1,9 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../domain/names.dart';
 import '../../domain/pet.dart';
 import '../repositories.dart';
 import 'change_signal.dart';
+import 'rows.dart';
 
 /// [PetRepository] on the app's SQLite database.
 class LocalPetRepository implements PetRepository {
@@ -24,7 +24,7 @@ class LocalPetRepository implements PetRepository {
   @override
   Stream<Pet?> watch(String id) => _changes.watch(() async {
     final rows = await _db.query('pets', where: 'id = ?', whereArgs: [id]);
-    return rows.isEmpty ? null : _fromRow(rows.single);
+    return rows.isEmpty ? null : petFromRow(rows.single);
   });
 
   @override
@@ -65,16 +65,6 @@ class LocalPetRepository implements PetRepository {
   /// so pets with the same name keep their places.
   Future<List<Pet>> _byName({required bool archived}) async {
     final rows = await _db.query('pets', where: 'archived = ?', whereArgs: [archived ? 1 : 0]);
-    return rows.map(_fromRow).toList()..sort(_compareByName);
+    return rows.map(petFromRow).toList()..sort(comparePetsByName);
   }
-
-  static final _compareByName = byName<Pet>(name: (pet) => pet.name, id: (pet) => pet.id);
-
-  static Pet _fromRow(Map<String, Object?> row) => Pet(
-    id: row['id']! as String,
-    name: row['name']! as String,
-    species: Species.fromId(row['species']! as String),
-    archived: row['archived'] == 1,
-    createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int, isUtc: true),
-  );
 }

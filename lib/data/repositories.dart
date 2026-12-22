@@ -191,7 +191,8 @@ abstract interface class HouseholdRepository {
 
   /// Moves the phone's records into an existing household, with each pet id
   /// in [samePets] matched to the household pet it names (Clarifications
-  /// 2026-11-29).
+  /// 2026-11-29). An unfinished move into that household carries on with the
+  /// [samePets] it started with (research §4).
   Future<void> bringPhoneRecords(String householdId, {Map<String, String> samePets = const {}});
 
   /// The phone's pets with the same name as a pet in the household.

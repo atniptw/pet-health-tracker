@@ -5,6 +5,7 @@ import '../../domain/event_type.dart';
 import '../repositories.dart';
 import '../type_matching.dart' as types;
 import 'change_signal.dart';
+import 'rows.dart';
 
 /// [EventTypeRepository] on the app's SQLite database: built-in types from
 /// code, custom types from the `event_types` table, kept in memory so
@@ -39,7 +40,7 @@ class LocalEventTypeRepository implements EventTypeRepository {
     if (builtIn != null) return builtIn;
     final rows = await _db.query('event_types', where: 'id = ?', whereArgs: [id]);
     if (rows.isEmpty) throw StateError('No event type with this id');
-    return _fromRow(rows.single);
+    return eventTypeFromRow(rows.single);
   }
 
   @override
@@ -93,13 +94,6 @@ class LocalEventTypeRepository implements EventTypeRepository {
 
   Future<void> _load() async {
     final rows = await _db.query('event_types');
-    _custom = rows.map(_fromRow).toList()..sort(types.compareTypesByName);
+    _custom = rows.map(eventTypeFromRow).toList()..sort(types.compareTypesByName);
   }
-
-  static EventType _fromRow(Map<String, Object?> row) => EventType(
-    id: row['id']! as String,
-    name: row['name']! as String,
-    builtIn: false,
-    removed: row['removed'] == 1,
-  );
 }

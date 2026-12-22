@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../domain/names.dart';
 import '../../domain/pet.dart';
 import '../repositories.dart';
+import 'documents.dart';
 import 'paths.dart';
 import 'queued_write.dart';
 
@@ -25,7 +25,7 @@ class HouseholdPetRepository implements PetRepository {
 
   @override
   Stream<Pet?> watch(String id) =>
-      _pets.doc(id).snapshots().map((doc) => doc.exists ? _fromDoc(doc) : null);
+      _pets.doc(id).snapshots().map((doc) => doc.exists ? petFromDoc(doc) : null);
 
   @override
   Future<Pet> add({required String name, required Species species}) async {
@@ -35,15 +35,7 @@ class HouseholdPetRepository implements PetRepository {
       species: species,
       createdAt: _clock().toUtc(),
     );
-    queueWrite(
-      'Adding a pet',
-      () => _pets.doc(pet.id).set({
-        PetFields.name: pet.name,
-        PetFields.species: pet.species.id,
-        PetFields.archived: false,
-        PetFields.createdAt: Timestamp.fromDate(pet.createdAt),
-      }),
-    );
+    queueWrite('Adding a pet', () => _pets.doc(pet.id).set(petToDoc(pet)));
     return pet;
   }
 
@@ -63,18 +55,5 @@ class HouseholdPetRepository implements PetRepository {
   Stream<List<Pet>> _byName({required bool archived}) => _pets
       .where(PetFields.archived, isEqualTo: archived)
       .snapshots()
-      .map((snapshot) => snapshot.docs.map(_fromDoc).toList()..sort(_compareByName));
-
-  static final _compareByName = byName<Pet>(name: (pet) => pet.name, id: (pet) => pet.id);
-
-  static Pet _fromDoc(DocumentSnapshot<Map<String, Object?>> doc) {
-    final data = doc.data()!;
-    return Pet(
-      id: doc.id,
-      name: data[PetFields.name]! as String,
-      species: Species.fromId(data[PetFields.species]! as String),
-      archived: data[PetFields.archived]! as bool,
-      createdAt: (data[PetFields.createdAt]! as Timestamp).toDate().toUtc(),
-    );
-  }
+      .map((snapshot) => snapshot.docs.map(petFromDoc).toList()..sort(comparePetsByName));
 }

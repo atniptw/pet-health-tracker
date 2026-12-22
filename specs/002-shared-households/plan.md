@@ -8,7 +8,7 @@
 
 People who look after the same pets sign in with Google (or Apple on iOS) and share them in a household. Signing in for the first time creates a household that holds everything already logged on the phone, or joins one in person by scanning a code on an admin's or the owner's phone. Every member sees and logs the same pets and events live, with who logged and last edited each one. The Owner, Admins and Members can each do what FR-009 allows and nothing more. Members can leave or be removed, the owner can delete the household, and anyone can delete their account, leaving their events shown as by "Former member".
 
-A household's records live in Cloud Firestore with offline persistence. Signed-in screens read Firestore implementations of spec 001's repository interfaces, so the screens stay as they are. With no Cloud Functions on the free plan, `firestore.rules` enforces every permission, and multi-document changes are single batches the rules check as a whole. Details in `research.md`.
+A household's records live in Cloud Firestore with offline persistence. Signed-in screens read Firestore implementations of spec 001's repository interfaces, so the screens stay as they are. With no Cloud Functions on the free plan, `firestore.rules` enforces every permission, and changes that are only valid together (creating a household, joining, handing over) are single batches the rules check as a whole. Details in `research.md`.
 
 ## Technical Context
 
@@ -77,14 +77,17 @@ lib/
 │   └── medical_event.dart          # gains loggedBy, editedBy, editedAt
 ├── data/
 │   ├── repositories.dart           # gains AccountRepository, HouseholdRepository, InviteRepository
-│   ├── local/                      # 001's, plus the new settings keys
+│   ├── local/                      # 001's, plus the new settings keys, and the phone's records read and deleted as a whole
 │   └── household/
 │       ├── paths.dart              # document paths and field names
+│       ├── documents.dart          # pets and events as Firestore documents
 │       ├── household_pet_repository.dart
 │       ├── household_event_type_repository.dart
 │       ├── household_event_repository.dart
 │       ├── account_repository.dart
 │       ├── household_repository.dart
+│       ├── my_households.dart      # following the households a person is in
+│       ├── refused_reads.dart      # a read the rules refuse, as no longer a member
 │       ├── invite_repository.dart
 │       ├── record_move.dart        # moving the phone's records in (research §4)
 │       └── batch_delete.dart       # household and account deletion (research §13)

@@ -87,5 +87,31 @@ void main() {
       expect(await settings.movingToHousehold(), isNull);
       expect(await settingsRows(db), {'current_household_id': 'h1'});
     });
+
+    test('keeps the matched pets of the move, under moving_same_pets', () async {
+      await settings.setMovingToHousehold('h1', samePets: {'phone-max': 'home-max'});
+
+      expect(await settings.movingSamePets(), {'phone-max': 'home-max'});
+      expect(await settingsRows(db), {
+        'moving_to_household': 'h1',
+        'moving_same_pets': '{"phone-max":"home-max"}',
+      });
+    });
+
+    test('has no matched pets when none are set', () async {
+      await settings.setMovingToHousehold('h1');
+
+      expect(await settings.movingSamePets(), isEmpty);
+    });
+
+    test('forgets the matched pets when another move starts or the move finishes', () async {
+      await settings.setMovingToHousehold('h1', samePets: {'phone-max': 'home-max'});
+      await settings.setMovingToHousehold('h2');
+      expect(await settings.movingSamePets(), isEmpty);
+
+      await settings.setMovingToHousehold('h1', samePets: {'phone-max': 'home-max'});
+      await settings.clearMovingToHousehold();
+      expect(await settingsRows(db), isEmpty);
+    });
   });
 }
