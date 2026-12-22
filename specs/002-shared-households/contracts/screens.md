@@ -56,6 +56,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
 - Signed in: the app bar title is the current household's name, which opens Households (FR-018).
 - Menu, signed out: adds "Share with others". Menu, signed in: adds "Household" and "Account".
 - Pets, events and types are the current household's.
+- If the person's household can't be read when the app opens, or the next one can't be opened once they stop being a member of the current one, the message is 001's: "Your pets couldn't be loaded. Close the app and open it again."
 - When the person stops being a member of the current household: "You're no longer in <household name>", then the next household opens, or Households when there is none (edge cases).
 
 ## Households

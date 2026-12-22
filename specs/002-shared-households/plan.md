@@ -81,6 +81,7 @@ lib/
 │   └── household/
 │       ├── paths.dart              # document paths and field names
 │       ├── documents.dart          # pets and events as Firestore documents
+│       ├── household_log.dart      # a household's pets, event types and events, opened together
 │       ├── household_pet_repository.dart
 │       ├── household_event_type_repository.dart
 │       ├── household_event_repository.dart

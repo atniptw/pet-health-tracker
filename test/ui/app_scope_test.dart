@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_health_tracker/ui/app_scope.dart';
 
+import '../support/household_app.dart';
 import '../support/test_app.dart';
 
 void main() {
@@ -45,20 +46,23 @@ void main() {
   });
 
   test('updateShouldNotify is true only when a repository changes', () async {
-    final first = await openTestApp();
-    final second = await openTestApp();
-    AppScope scope({required bool pets, required bool eventTypes, required bool events}) =>
-        AppScope(
-          pets: pets ? second.pets : first.pets,
-          eventTypes: eventTypes ? second.eventTypes : first.eventTypes,
-          events: events ? second.events : first.events,
-          child: const SizedBox(),
-        );
-    final same = scope(pets: false, eventTypes: false, events: false);
+    final first = HouseholdApp(await openTestApp());
+    final second = HouseholdApp(await openTestApp());
+    AppScope scope([String? changed]) {
+      HouseholdApp from(String name) => name == changed ? second : first;
+      return AppScope(
+        pets: from('pets').phone.pets,
+        eventTypes: from('eventTypes').phone.eventTypes,
+        events: from('events').phone.events,
+        accounts: from('accounts').accounts,
+        households: from('households').households,
+        child: const SizedBox(),
+      );
+    }
 
-    expect(scope(pets: false, eventTypes: false, events: false).updateShouldNotify(same), isFalse);
-    expect(scope(pets: true, eventTypes: false, events: false).updateShouldNotify(same), isTrue);
-    expect(scope(pets: false, eventTypes: true, events: false).updateShouldNotify(same), isTrue);
-    expect(scope(pets: false, eventTypes: false, events: true).updateShouldNotify(same), isTrue);
+    expect(scope().updateShouldNotify(scope()), isFalse);
+    for (final changed in ['pets', 'eventTypes', 'events', 'accounts', 'households']) {
+      expect(scope(changed).updateShouldNotify(scope()), isTrue, reason: changed);
+    }
   });
 }
