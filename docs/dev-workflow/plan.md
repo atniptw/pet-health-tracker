@@ -34,6 +34,9 @@ The steps run in groups, all at the same time. A failing step stops only its own
 ## Tests that fail without the fix
 `scripts/fails-without-fix.sh <test files>` runs the given tests with `HEAD`'s `lib/` and the working tree's `test/`, in a temporary worktree it removes afterwards, and passes only if they fail there. It shows that a test written alongside its fix would catch the fix being undone, without stashing or reverting anything in the checkout. `check.sh` runs its tests, `scripts/test-fails-without-fix.sh`.
 
+## Conditions no test needs
+`dart tool/untested_guards.dart <test files>` tries the conditions on the lines changed in `lib/` since `HEAD`. An `&&` or `||` loses each of its sides in turn. Any other `if` or `?:` condition is made always true, then always false, and any other `when` always true. The pattern of an `if (x case …)` isn't tried, so whether a test needs it is still for the review. Each edit is made on its own, in a temporary copy of the project, and the given tests run on it, a file's own test first. The tool lists the edits the tests still pass with, and fails if there are any. An edit that doesn't compile, or makes the tests hang, counts as noticed. `check.sh` doesn't run it, since it takes a minute or two on a large task, but `CLAUDE.md` *Implementing a task* has it run before the review. `check.sh` runs its tests, `scripts/test-untested-guards.sh` and `test/tool/untested_guards_test.dart`.
+
 ## Hooks (`.claude/settings.json`)
 1. **No skipping git hooks:** a PreToolUse hook on Bash (`.claude/hooks/block-no-verify.sh`) denies these, quoted or not:
    - `git commit` or `git push` with `--no-verify` or a prefix of it (`--no-veri`), including inside `bash -c`, outside a commit message

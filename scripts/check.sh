@@ -65,6 +65,7 @@ scripts() {
   ./scripts/test-test-sh.sh
   ./scripts/test-check-sh.sh
   ./scripts/test-fails-without-fix.sh
+  ./scripts/test-untested-guards.sh
   ./scripts/test-spec-coverage.sh
   ./scripts/test-spec-status.sh
   ./scripts/test-comment-check.sh
