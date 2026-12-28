@@ -6,10 +6,11 @@ cd "$(dirname "$0")/.."
 stamp="$PWD/.claude/hooks/review-stamp.sh"
 gate="$PWD/.claude/hooks/review-gate.sh"
 
-failures=0
+# A file, since a check in the background can't change a variable here.
+failures=$(mktemp)
 fail() {
   echo "FAIL review hooks: $1"
-  failures=$((failures + 1))
+  echo "$1" >>"$failures"
 }
 
 # check.sh runs from the pre-push hook, where git exports these. Left set, they
@@ -17,7 +18,7 @@ fail() {
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_PREFIX
 
 repo=$(mktemp -d)
-trap 'rm -rf "$repo"' EXIT
+trap 'rm -rf "$repo" "$failures"' EXIT
 cd "$repo"
 git init -q
 git config user.email test@example.com
@@ -51,7 +52,29 @@ other_tool() {
     "$stamp"
 }
 
+# Between `together` and `settle`, gate checks run four at a time, so nothing
+# there may change the repo or the stamps.
+at_once=1
+together() { at_once=4 running=(); }
+settle() { finish; at_once=1; }
+# Waits for the checks running. One that died before its result counts as failed.
+finish() {
+  local pid
+  for pid in ${running[@]+"${running[@]}"}; do
+    wait "$pid" || fail 'a check in the background stopped before its result'
+  done
+  running=()
+}
 expect_gate() {
+  if [ "$at_once" = 1 ]; then
+    check_gate "$@"
+    return
+  fi
+  check_gate "$@" &
+  running+=("$!")
+  [ "${#running[@]}" -lt "$at_once" ] || finish
+}
+check_gate() {
   local want=$1 label=$2 command=${3:-git commit -q -m x} got=0 input
   input=$(jq -n --arg c "$command" '{hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: {command: $c}}')
   printf '%s' "$input" | PATH="${GATE_PATH:-$PATH}" "${GATE:-$gate}" >/dev/null 2>&1 || got=$?
@@ -181,6 +204,7 @@ allows 'a flag mentioned in a single-quoted message' "git commit -q -m 'not --al
 
 # Commit forms the gate recognises.
 echo u >>lib/a.dart && git add lib/a.dart
+together
 blocks 'git -C' 'git -C . commit -m x'
 blocks 'git -c' 'git -c a.b=c commit -m x'
 blocks 'a commit after &&' 'true && git commit -m x'
@@ -268,10 +292,12 @@ git commit -m x
 	EOF"
 blocks 'a commit in a heredoc that never ends' "python3 - <<'EOF'
 git commit -m x"
+settle
 review r17 lib-reviewer PASS
 allows 'all reviewed again'
 
 # Only these options are allowed, since the gate checks only the staged change.
+together
 allows 'the allowed options' 'git commit -q -s -v --no-edit --allow-empty --dry-run -m x'
 allows 'a bundle of allowed flags' 'git commit -qm x'
 allows '--message=' "git commit --message='x'"
@@ -299,6 +325,7 @@ blocks '-i' 'git commit -i -m x lib/a.dart'
 blocks '--include' 'git commit --include -m x lib/a.dart'
 blocks '--pathspec-from-file' 'git commit --pathspec-from-file=paths -m x'
 blocks '-F' 'git commit -F message.txt'
+settle
 
 # A commit into another repository or worktree is denied.
 other=$(mktemp -d)
@@ -338,8 +365,8 @@ rm -rf "$broken"
 printf -- '---\nname: broken\n---\n\nNo paths.\n' >.claude/agents/c.md && git add .claude/agents/c.md
 blocks 'the reviewer mapping fails'
 
-if [ "$failures" -gt 0 ]; then
-  echo "$failures review hook test(s) failed"
+if [ -s "$failures" ]; then
+  echo "$(wc -l <"$failures" | tr -d ' ') review hook test(s) failed"
   exit 1
 fi
 echo 'review hook tests passed'
