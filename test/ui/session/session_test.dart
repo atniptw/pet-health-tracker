@@ -28,6 +28,8 @@ class _Accounts implements AccountRepository {
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+class _Invites extends Fake implements InviteRepository {}
+
 /// The person's households, as the test sends them, with a stream for each
 /// time they are followed.
 class _Households implements HouseholdRepository {
@@ -214,11 +216,14 @@ void main() {
     late Future<bool> Function() phoneHasRecords;
     setUp(() => phoneHasRecords = () async => false);
 
+    final invites = _Invites();
+
     Future<void> pumpSession(WidgetTester tester, {LocalSettings? settings}) => tester.pumpWidget(
       Session(
         phone: log(phone),
         accounts: accounts,
         households: households,
+        invites: invites,
         settings: settings ?? phone.settings,
         openHousehold: (householdId, uid) {
           final answer = Completer<LogRepositories>();
@@ -275,6 +280,16 @@ void main() {
 
       expect(shownPets(tester), same(phone.pets));
       expect(opened, isEmpty);
+    });
+
+    testWidgets('gives the app the accounts, households and invites', (tester) async {
+      await pumpSession(tester);
+      await send(tester, null);
+
+      final scope = AppScope.of(tester.element(find.text('log')));
+      expect(scope.accounts, same(accounts));
+      expect(scope.households, same(households));
+      expect(scope.invites, same(invites));
     });
 
     testWidgets('says who is signed in and which household is shown, as they change', (

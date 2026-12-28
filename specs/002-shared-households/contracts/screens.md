@@ -59,6 +59,7 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 - It asks: "Bring the pets and events on this phone into <household name>" or "Keep them in a household of your own" (story 2 scenario 4).
 - When bringing them, each of this phone's pets with the same name as a household pet, ignoring case, gets its own question: "Is your <name> the same pet as <household name>'s <name>?", with "Same pet" or "Different pet". "Continue" is enabled once each is answered (Clarifications 2026-11-29).
 - "Continue" moves the records, as in Start a household, and opens Log for the household. If the app closes first, the records stay on the phone and Bring records opens at the next start.
+- A code for a household the person is already in opens that household, as if they had just joined, and leaves the invite as it is (research §6; user's decision while building T022, 2026-12-28).
 - A used, cancelled or expired code: "This invite has already been used", "This invite was cancelled" or "This invite has expired. Ask for a new one." (story 2 scenario 3).
 
 ## Log (changes)

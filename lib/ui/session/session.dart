@@ -37,6 +37,7 @@ class Session extends StatefulWidget {
     required this.phone,
     required this.accounts,
     required this.households,
+    required this.invites,
     required this.settings,
     required this.openHousehold,
     required this.phoneHasRecords,
@@ -47,6 +48,7 @@ class Session extends StatefulWidget {
   final LogRepositories phone;
   final AccountRepository accounts;
   final HouseholdRepository households;
+  final InviteRepository invites;
   final LocalSettings settings;
   final OpenHousehold openHousehold;
 
@@ -242,6 +244,7 @@ class _SessionState extends State<Session> {
       events: log.events,
       accounts: widget.accounts,
       households: widget.households,
+      invites: widget.invites,
       signedIn: _uid != null,
       household: _household,
       showHousehold: _showHousehold,

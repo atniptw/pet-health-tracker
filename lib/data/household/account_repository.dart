@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../domain/person.dart';
 import '../report_failure.dart';
 import '../repositories.dart';
+import 'membership.dart';
 import 'paths.dart';
 
 /// Shows a provider's sign-in sheet and signs in to Firebase with it;
@@ -131,7 +132,7 @@ class FirestoreAccountRepository implements AccountRepository {
         .cast<String>();
     final batch = _firestore.batch()..update(person, {PersonFields.displayName: name});
     for (final householdId in households) {
-      if (await _isMember(householdId, uid)) {
+      if (await isMember(_firestore, householdId, uid)) {
         batch.set(_firestore.doc('${namesPath(householdId)}/$uid'), {NameFields.displayName: name});
       }
     }
@@ -140,17 +141,6 @@ class FirestoreAccountRepository implements AccountRepository {
 
   @override
   Future<void> deleteAccount() => throw UnimplementedError();
-
-  /// The rules let a person read only their own membership in a household
-  /// they are in, so a refused read means they are not.
-  Future<bool> _isMember(String householdId, String uid) async {
-    try {
-      return (await _firestore.doc('${membersPath(householdId)}/$uid').get()).exists;
-    } on FirebaseException catch (error) {
-      if (error.code == 'permission-denied') return false;
-      rethrow;
-    }
-  }
 
   DocumentReference<Map<String, Object?>> _person(String uid) => _firestore.doc(personPath(uid));
 

@@ -15,6 +15,7 @@ import 'app.dart';
 import 'data/household/account_repository.dart';
 import 'data/household/household_log.dart';
 import 'data/household/household_repository.dart';
+import 'data/household/invite_repository.dart';
 import 'data/local/database.dart';
 import 'data/local/local_event_repository.dart';
 import 'data/local/local_event_type_repository.dart';
@@ -75,6 +76,7 @@ Session _session(Database db, LocalEventTypeRepository eventTypes) {
       clearCache: _clearFirestoreCache,
     ),
     households: FirestoreHouseholdRepository(auth, firestore, records, settings, _ids),
+    invites: FirestoreInviteRepository(auth, firestore, DateTime.now),
     settings: settings,
     openHousehold: (householdId, uid) => openHouseholdLog(
       firestore,
