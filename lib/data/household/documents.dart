@@ -1,12 +1,22 @@
-/// Pets and events as their Firestore documents (data-model.md).
+/// Households, pets and events as their Firestore documents (data-model.md).
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../domain/household.dart';
 import '../../domain/medical_event.dart';
 import '../../domain/pet.dart';
 import '../event_checks.dart';
 import 'paths.dart';
+
+Household householdFromDoc(DocumentSnapshot<Map<String, Object?>> doc) {
+  final data = doc.data()!;
+  return Household(
+    id: doc.id,
+    name: data[HouseholdFields.name]! as String,
+    ownerId: data[HouseholdFields.ownerId]! as String,
+  );
+}
 
 Map<String, Object?> petToDoc(Pet pet) => {
   PetFields.name: pet.name,

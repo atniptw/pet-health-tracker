@@ -57,6 +57,7 @@ void main() {
         events: from('events').phone.events,
         accounts: from('accounts').accounts,
         households: from('households').households,
+        invites: from('invites').invites,
         signedIn: changed == 'signedIn',
         household: changed == 'household'
             ? const Household(id: 'home', name: 'Home', ownerId: 'sam')
@@ -73,6 +74,7 @@ void main() {
       'events',
       'accounts',
       'households',
+      'invites',
       'signedIn',
       'household',
       'asksToBring',

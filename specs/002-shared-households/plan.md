@@ -80,7 +80,7 @@ lib/
 │   ├── local/                      # 001's, plus the new settings keys, and the phone's records read and deleted as a whole
 │   └── household/
 │       ├── paths.dart              # document paths and field names
-│       ├── documents.dart          # pets and events as Firestore documents
+│       ├── documents.dart          # households, pets and events as Firestore documents
 │       ├── household_log.dart      # a household's pets, event types and events, opened together
 │       ├── household_pet_repository.dart
 │       ├── household_event_type_repository.dart
@@ -88,6 +88,7 @@ lib/
 │       ├── account_repository.dart
 │       ├── household_repository.dart
 │       ├── my_households.dart      # following the households a person is in
+│       ├── membership.dart         # being in a household: the check, and the writes that add someone
 │       ├── refused_reads.dart      # a read the rules refuse, as no longer a member
 │       ├── invite_repository.dart
 │       ├── record_move.dart        # moving the phone's records in (research §4)

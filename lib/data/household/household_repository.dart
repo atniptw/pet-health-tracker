@@ -10,6 +10,7 @@ import '../local/local_settings.dart';
 import '../local/phone_records.dart';
 import '../repositories.dart';
 import 'documents.dart';
+import 'membership.dart';
 import 'my_households.dart';
 import 'paths.dart';
 import 'record_move.dart';
@@ -65,7 +66,7 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
     _firestore
         .doc(householdPath(householdId))
         .snapshots()
-        .map((doc) => doc.exists ? _fromDoc(doc) : null),
+        .map((doc) => doc.exists ? householdFromDoc(doc) : null),
   );
 
   /// A member is listed once their name has arrived.
@@ -132,17 +133,15 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
         HouseholdFields.name: household.name,
         HouseholdFields.ownerId: uid,
         HouseholdFields.createdAt: FieldValue.serverTimestamp(),
-      })
-      ..set(_firestore.doc('${membersPath(household.id)}/$uid'), {
-        MemberFields.role: Role.owner.name,
-        MemberFields.joinedAt: FieldValue.serverTimestamp(),
-      })
-      ..set(_firestore.doc('${namesPath(household.id)}/$uid'), {
-        NameFields.displayName: displayName,
-      })
-      ..update(person, {
-        PersonFields.households: FieldValue.arrayUnion([household.id]),
       });
+    addMembership(
+      batch,
+      _firestore,
+      household.id,
+      uid: uid,
+      displayName: displayName,
+      role: Role.owner,
+    );
     await batch.commit();
     return household;
   }
@@ -215,15 +214,6 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
       final byRole = a.role.index.compareTo(b.role.index);
       return byRole != 0 ? byRole : byDisplayName(a, b);
     });
-  }
-
-  static Household _fromDoc(DocumentSnapshot<Map<String, Object?>> doc) {
-    final data = doc.data()!;
-    return Household(
-      id: doc.id,
-      name: data[HouseholdFields.name]! as String,
-      ownerId: data[HouseholdFields.ownerId]! as String,
-    );
   }
 
   static Membership _membershipFromDoc(DocumentSnapshot<Map<String, Object?>> doc) =>

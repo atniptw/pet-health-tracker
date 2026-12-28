@@ -12,6 +12,7 @@ class AppScope extends InheritedWidget {
     required this.events,
     this.accounts,
     this.households,
+    this.invites,
     this.signedIn = false,
     this.household,
     this.showHousehold,
@@ -23,9 +24,10 @@ class AppScope extends InheritedWidget {
   final EventTypeRepository eventTypes;
   final EventRepository events;
 
-  /// Null where signing in isn't offered, as [households] is.
+  /// Null where signing in isn't offered, as [households] and [invites] are.
   final AccountRepository? accounts;
   final HouseholdRepository? households;
+  final InviteRepository? invites;
 
   final bool signedIn;
 
@@ -46,6 +48,7 @@ class AppScope extends InheritedWidget {
       events != oldWidget.events ||
       accounts != oldWidget.accounts ||
       households != oldWidget.households ||
+      invites != oldWidget.invites ||
       signedIn != oldWidget.signedIn ||
       household != oldWidget.household ||
       asksToBring != oldWidget.asksToBring;

@@ -118,12 +118,12 @@ abstract interface class InviteRepository {
 
   Future<void> cancel(Invite invite);
 
-  /// Joins as a Member straight away (story 2 scenario 1) and returns the
-  /// household. Throws [InviteRefused] saying why for a used, cancelled,
-  /// expired or unreadable code (story 2 scenario 3). The phone's records
-  /// stay on the phone: the app then asks where they go and moves them with
-  /// [HouseholdRepository.bringPhoneRecords], into this household or a new
-  /// one from [HouseholdRepository.create] (FR-002, research §6).
+  /// Joins as a Member straight away, unless already in the household, and
+  /// returns the household. Throws [InviteRefused] saying why for a used,
+  /// cancelled, expired or unreadable code (story 2 scenarios 1 and 3). The
+  /// phone's records stay on it: the app then asks where they go and moves
+  /// them with [HouseholdRepository.bringPhoneRecords], into this household or
+  /// a new one from [HouseholdRepository.create] (FR-002, research §6).
   Future<Household> join(InviteCode code);
 }
 ```
@@ -133,4 +133,4 @@ abstract interface class InviteRepository {
 - `NotOnline`: signing in found no connection.
 - `StillOwner(List<Household>)`: the caller owns these households, so must hand them over or delete them first.
 - `InviteRefused(reason)`: `used`, `cancelled`, `expired` or `notAnInvite`.
-- The household actions of `HouseholdRepository` and `InviteRepository` wait for the server, so writes the rules refuse surface as `FirebaseException` with code `permission-denied`. Screens show them as "You can't do that in this household" (FR-010, research §11).
+- The household actions of `HouseholdRepository` and `InviteRepository` wait for the server, so writes the rules refuse surface as `FirebaseException` with code `permission-denied`. Screens show them as "You can't do that in this household" (FR-010, research §11). `join` is the exception: when the rules refuse it, it throws `InviteRefused`, with `used` or `cancelled` if the invite has changed meanwhile and `expired` if it is still pending.

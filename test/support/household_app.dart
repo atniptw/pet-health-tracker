@@ -6,6 +6,7 @@ import 'package:pet_health_tracker/app.dart';
 import 'package:pet_health_tracker/data/household/account_repository.dart';
 import 'package:pet_health_tracker/data/household/household_log.dart';
 import 'package:pet_health_tracker/data/household/household_repository.dart';
+import 'package:pet_health_tracker/data/household/invite_repository.dart';
 import 'package:pet_health_tracker/data/repositories.dart';
 import 'package:pet_health_tracker/domain/pet.dart';
 import 'package:pet_health_tracker/ui/session/session.dart';
@@ -45,6 +46,7 @@ class HouseholdApp {
       phone.settings,
       phone.ids,
     );
+    invites = FirestoreInviteRepository(auth, firestore, phone.clock);
   }
 
   final TestApp phone;
@@ -52,6 +54,7 @@ class HouseholdApp {
   final auth = _Auth(MockUser(uid: 'sam', displayName: 'Sam'));
   late final AccountRepository accounts;
   late final HouseholdRepository households;
+  late final InviteRepository invites;
 
   /// Completes when a household's log may open.
   Future<void>? mayOpen;
@@ -69,6 +72,7 @@ class HouseholdApp {
     phone: LogRepositories(pets: phone.pets, eventTypes: phone.eventTypes, events: phone.events),
     accounts: accounts,
     households: households,
+    invites: invites,
     settings: phone.settings,
     openHousehold: (householdId, uid) async {
       await mayOpen;
