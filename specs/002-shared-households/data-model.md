@@ -112,5 +112,5 @@ In `lib/domain/`, pure Dart like 001's:
 - `MedicalEvent` gains `loggedBy`, `editedBy` and `editedAt`, null for events stored on the phone.
 - `customTypeId(matchKey)` (research §5) and `InviteCode` parsing and writing of `pht-join:` codes.
 
-In `lib/data/repositories.dart`, beside `SignedIn` and the errors (`contracts/repositories.md`):
+In `lib/data/repositories.dart`, beside `SignedIn` (`contracts/repositories.md`; the errors are in `lib/data/repository_errors.dart`):
 - `SamePetQuestion` (`phonePetId`, `phonePetName`, `householdPetId`, `householdPetName`): one of the phone's pets with the same name as a household pet, asked about when bringing records (Clarifications 2026-11-29).

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/report_failure.dart';
+import '../../data/repositories.dart';
 import '../common/try_again_message.dart';
 
 /// How long a move may go without progress before the person is told their
@@ -15,6 +16,10 @@ const moveStallLimit = Duration(seconds: 30);
 /// the records are still on the phone and offers "Try again", which runs
 /// [move] again. A stalled move that finishes by itself still runs
 /// [onMoved].
+///
+/// While [move] is held back by one already running, says which household
+/// that one goes to and waits for it in place of [move]. If that one fails,
+/// "Try again" runs it again, since some records may have gone with it.
 class MovingRecords extends StatefulWidget {
   const MovingRecords({super.key, required this.move, required this.onMoved});
 
@@ -22,8 +27,9 @@ class MovingRecords extends StatefulWidget {
   /// it is still running, it joins that move.
   final Future<void> Function(VoidCallback onProgress) move;
 
-  /// Runs once, unless the widget is gone by then.
-  final VoidCallback onMoved;
+  /// Runs once, unless the widget is gone by then, with the household the
+  /// records went into when it isn't the one [move] was for.
+  final void Function(String? elsewhereId) onMoved;
 
   @override
   State<MovingRecords> createState() => _MovingRecordsState();
@@ -33,6 +39,9 @@ class _MovingRecordsState extends State<MovingRecords> {
   Timer? _stall;
   var _stopped = false;
   var _moved = false;
+
+  /// The move that held back [MovingRecords.move] and takes its place.
+  AlreadyMoving? _held;
 
   /// Counts the runs of the move, so that only the latest one's failure
   /// counts.
@@ -54,7 +63,7 @@ class _MovingRecordsState extends State<MovingRecords> {
     final run = ++_run;
     _progress();
     try {
-      await widget.move(_progress);
+      await _moveOrWait();
     } on Object catch (_, stack) {
       if (run != _run) return;
       reportFailure('Moving the records', stack);
@@ -64,7 +73,22 @@ class _MovingRecordsState extends State<MovingRecords> {
     if (!mounted || _moved) return;
     _moved = true;
     _stall?.cancel();
-    widget.onMoved();
+    widget.onMoved(_held?.householdId);
+  }
+
+  /// Runs the move, or waits for the one already running.
+  Future<void> _moveOrWait() async {
+    try {
+      await (_held?.tryAgain ?? widget.move)(_progress);
+    } on AlreadyMoving catch (held) {
+      if (!mounted) return;
+      _stall?.cancel();
+      setState(() {
+        _stopped = false;
+        _held = held;
+      });
+      await held.done;
+    }
   }
 
   void _progress() {
@@ -85,7 +109,10 @@ class _MovingRecordsState extends State<MovingRecords> {
       padding: const EdgeInsets.all(24),
       child: _stopped
           ? StillOnThisPhone(onTryAgain: _move)
-          : const Text('Moving your pets and events…', textAlign: TextAlign.center),
+          : Text(switch (_held?.householdName) {
+              null => 'Moving your pets and events…',
+              final name => 'Your pets and events are already moving into $name.',
+            }, textAlign: TextAlign.center),
     ),
   );
 }

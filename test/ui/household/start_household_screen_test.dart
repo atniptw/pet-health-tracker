@@ -111,8 +111,12 @@ void main() {
 
   group('when it does not finish', () {
     late _Households households;
+    late List<String> shown;
 
-    setUp(() => households = _Households());
+    setUp(() {
+      households = _Households();
+      shown = [];
+    });
 
     Future<void> openStart(WidgetTester tester) async {
       await tester.pumpWidget(
@@ -121,6 +125,7 @@ void main() {
           eventTypes: phone.eventTypes,
           events: phone.events,
           households: households,
+          showHousehold: shown.add,
           child: const MaterialApp(home: Scaffold(body: Text('log'))),
         ),
       );
@@ -149,6 +154,25 @@ void main() {
       households.moves.last.done.complete();
       await tester.pumpAndSettle();
       expect(find.text('log'), findsOneWidget);
+    });
+
+    testWidgets('002-SC-004: with the records already moving into another household, opens Log for '
+        'that one', (tester) async {
+      await openStart(tester);
+      final other = Completer<void>();
+      households.created.single.completeError(
+        AlreadyMoving('mum', householdName: 'Mum', done: other.future, tryAgain: (_) async {}),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Your pets and events are already moving into Mum.'), findsOneWidget);
+      expect(shown, isEmpty);
+
+      other.complete();
+      await tester.pumpAndSettle();
+
+      expect(shown, ['mum']);
+      expect(find.text('log'), findsOneWidget);
+      expect(households.moves, isEmpty);
     });
 
     testWidgets('a household that failed to be created is created on "Try again"', (tester) async {

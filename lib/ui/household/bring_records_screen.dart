@@ -92,8 +92,8 @@ class _BringRecordsScreenState extends State<BringRecordsScreen> {
     );
   }
 
-  void _showHousehold() {
-    AppScope.of(context).showHousehold!(_place!.householdId!);
+  void _showHousehold(String? elsewhereId) {
+    AppScope.of(context).showHousehold!(elsewhereId ?? _place!.householdId!);
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 

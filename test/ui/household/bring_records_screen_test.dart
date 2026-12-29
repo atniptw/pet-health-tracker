@@ -420,6 +420,28 @@ void main() {
       expect(shown, ['new']);
     });
 
+    testWidgets('002-SC-004: with the records already moving into another household, opens Log for '
+        'that one', (tester) async {
+      await open(tester);
+      await tap(tester, find.text('Home'));
+      households.asked.single.questions.complete([]);
+      await tester.pumpAndSettle();
+      await tester.tap(bring);
+      await tester.pump();
+      final other = Completer<void>();
+      households.moves.single.done.completeError(
+        AlreadyMoving('mum', householdName: 'Mum', done: other.future, tryAgain: (_) async {}),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Your pets and events are already moving into Mum.'), findsOneWidget);
+
+      other.complete();
+      await tester.pumpAndSettle();
+
+      expect(shown, ['mum']);
+      expect(find.text('log'), findsOneWidget);
+    });
+
     testWidgets('a picked household keeps its pick when renamed, and loses it when gone', (
       tester,
     ) async {

@@ -68,7 +68,8 @@ abstract interface class HouseholdRepository {
 
   /// Creates a household owned by the signed-in person (FR-002), or returns
   /// the one started since they signed in, so that starting twice makes one.
-  /// Leaves the phone's records for [bringPhoneRecords].
+  /// Leaves the phone's records for [bringPhoneRecords]. Throws
+  /// [AlreadyMoving], creating nothing, while they are moving into another.
   Future<Household> create();
 
   /// Moves the phone's records into an existing household, with each pet id
@@ -76,6 +77,8 @@ abstract interface class HouseholdRepository {
   /// 2026-11-29). An unfinished move into that household carries on with the
   /// [samePets] it started with, and one still running is joined (research
   /// §4). [onProgress] runs each time the server has taken a batch of them.
+  /// Throws [AlreadyMoving], moving nothing, while a move into another
+  /// household or for someone else is running.
   Future<void> bringPhoneRecords(
     String householdId, {
     Map<String, String> samePets = const {},
@@ -130,7 +133,10 @@ abstract interface class InviteRepository {
 
 ## Errors
 
+In `lib/data/repository_errors.dart`, which `lib/data/repositories.dart` exports:
+
 - `NotOnline`: signing in found no connection.
 - `StillOwner(List<Household>)`: the caller owns these households, so must hand them over or delete them first.
 - `InviteRefused(reason)`: `used`, `cancelled`, `expired` or `notAnInvite`.
+- `AlreadyMoving(householdId, householdName, done, tryAgain)`: the phone's records are already moving into that household, or for someone else. `householdName` is null when the person can't read it, `done` ends as that move does, and `tryAgain` runs it again once it has failed, with the matched pets it started with (research §4).
 - The household actions of `HouseholdRepository` and `InviteRepository` wait for the server, so writes the rules refuse surface as `FirebaseException` with code `permission-denied`. Screens show them as "You can't do that in this household" (FR-010, research §11). `join` is the exception: when the rules refuse it, it throws `InviteRefused`, with `used` or `cancelled` if the invite has changed meanwhile and `expired` if it is still pending.

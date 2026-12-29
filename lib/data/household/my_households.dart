@@ -5,7 +5,19 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/household.dart';
 import '../../domain/names.dart';
+import 'documents.dart';
 import 'paths.dart';
+import 'refused_reads.dart';
+
+/// The household, or null once it is deleted or the person is no longer a
+/// member, when the rules refuse reading it.
+Stream<Household?> watchHousehold(FirebaseFirestore firestore, String householdId) =>
+    nullOnceRefused(
+      firestore
+          .doc(householdPath(householdId))
+          .snapshots()
+          .map((doc) => doc.exists ? householdFromDoc(doc) : null),
+    );
 
 /// The households listed in [person], a person's document with its metadata
 /// changes, that [watch] can still read, by name. Emits once every listed
