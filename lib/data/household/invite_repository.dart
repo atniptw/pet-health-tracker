@@ -27,6 +27,9 @@ class FirestoreInviteRepository implements InviteRepository {
 
   @override
   Future<Invite> create(String householdId) async {
+    // Read from the server, so a phone that is offline fails here rather
+    // than making the invite once it is back online.
+    await _firestore.doc(householdPath(householdId)).get(_fromServer);
     final token = newInviteToken(Random.secure());
     final doc = _inviteDoc(householdId, token);
     await doc.set({
@@ -44,12 +47,17 @@ class FirestoreInviteRepository implements InviteRepository {
   }
 
   /// Emits the invite again when it expires, since its document doesn't
-  /// change then. One deleted with its household counts as cancelled.
+  /// change then. A cancel counts once the server has it, and an invite
+  /// deleted with its household counts as cancelled.
   @override
   Stream<Invite> watch(Invite invite) => Stream.multi((out) {
     var latest = invite;
     final expiry = Timer(invite.expiresAt.difference(_clock()), () => out.add(latest));
-    final changes = _inviteDoc(invite.householdId, invite.token).snapshots().listen((doc) {
+    final snapshots = _inviteDoc(
+      invite.householdId,
+      invite.token,
+    ).snapshots(includeMetadataChanges: true);
+    final changes = snapshots.where((doc) => !doc.metadata.hasPendingWrites).listen((doc) {
       latest = Invite(
         token: invite.token,
         householdId: invite.householdId,

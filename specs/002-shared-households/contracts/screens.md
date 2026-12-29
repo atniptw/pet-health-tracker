@@ -61,6 +61,7 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 - "Continue" moves the records, as in Start a household, and opens Log for the household. If the app closes first, the records stay on the phone and Bring records opens at the next start.
 - A code for a household the person is already in opens that household, as if they had just joined, and leaves the invite as it is (research §6; user's decision while building T022, 2026-12-28).
 - A used, cancelled or expired code: "This invite has already been used", "This invite was cancelled" or "This invite has expired. Ask for a new one." (story 2 scenario 3).
+- Joining that fails for any other reason, such as being offline: "You need to be online to join" with "Try again", which uses the same scanned code. The failure is also reported, without the code (user's decision while building T023, 2026-12-28).
 
 ## Log (changes)
 
@@ -93,7 +94,9 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 
 - The QR code, large, with "Ask them to scan this with the app".
 - "Cancel invite" (FR-004).
-- Once the invite is used, cancelled or expired, the code is no longer shown: "This code can't be used any more" (FR-004: each code works once).
+- Once the invite is used, cancelled or expired, the code is no longer shown: "This code can't be used any more" (FR-004: each code works once). Being cancelled counts once the server has it, since the code works until then.
+- While the invite can't be made, offline or for any reason but the rules refusing it (Refused actions): "You need to be online to invite someone" with "Try again", in place of the code. The failure is also reported, without the invite (user's decision while building T023, 2026-12-28).
+- A failed cancel is reported, and "Cancel invite" works again.
 
 ## Member
 
