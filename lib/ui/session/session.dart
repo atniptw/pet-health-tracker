@@ -252,6 +252,7 @@ class _SessionState extends State<Session> {
       signedIn: _uid != null,
       household: _household,
       showHousehold: _showHousehold,
+      phoneHasRecords: _phoneHasRecords,
       asksToBring: _asksToBring,
       child: widget.child,
     ),

@@ -639,6 +639,20 @@ void main() {
         expectReported(tester, 'Reading the records on the phone');
         expect(asks(tester), isFalse);
       });
+
+      testWidgets('are there for the app to ask about, a failed read counting as none', (
+        tester,
+      ) async {
+        await pumpSession(tester);
+        await send(tester, null);
+        final scope = AppScope.of(tester.element(find.text('log')));
+
+        expect(await scope.phoneHasRecords!(), isTrue);
+
+        phoneHasRecords = () => Future.error(readError);
+        expect(await scope.phoneHasRecords!(), isFalse);
+        expectReported(tester, 'Reading the records on the phone');
+      });
     });
 
     group('a household asked for', () {
