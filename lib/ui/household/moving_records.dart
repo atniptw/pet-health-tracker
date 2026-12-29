@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/report_failure.dart';
+import '../common/try_again_message.dart';
 
 /// How long a move may go without progress before the person is told their
 /// records are still on the phone (research §4).
@@ -96,15 +97,8 @@ class StillOnThisPhone extends StatelessWidget {
   final VoidCallback onTryAgain;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const Text(
-        "Your pets and events are still on this phone. Try again when you're online.",
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 24),
-      FilledButton(onPressed: onTryAgain, child: const Text('Try again')),
-    ],
+  Widget build(BuildContext context) => TryAgainMessage(
+    "Your pets and events are still on this phone. Try again when you're online.",
+    onTryAgain: onTryAgain,
   );
 }

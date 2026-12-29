@@ -28,6 +28,9 @@ class _Firestore extends FakeFirebaseFirestore {
   /// `get`s still work.
   final failing = <String, FirebaseException>{};
 
+  /// Paths whose listeners get the snapshots given here.
+  final followed = <String, Stream<DocumentSnapshot<_Data>> Function(bool metadataChanges)>{};
+
   /// Whether every path fails as those in [failing] do.
   bool offline = false;
 
@@ -40,6 +43,7 @@ class _Firestore extends FakeFirebaseFirestore {
   @override
   DocumentReference<_Data> doc(String documentPath) {
     final doc = super.doc(documentPath);
+    if (followed[documentPath] case final snapshots?) return _FollowedDoc(snapshots);
     final failure = offline ? _failure('unavailable') : failing[documentPath];
     return failure == null ? doc : _FailingDoc(doc, failure);
   }
@@ -49,6 +53,40 @@ class _Firestore extends FakeFirebaseFirestore {
     batches.add({});
     return _Batch(super.batch(), batches.last, onCommit);
   }
+}
+
+class _FollowedDoc extends Fake implements DocumentReference<_Data> {
+  _FollowedDoc(this._snapshots);
+
+  final Stream<DocumentSnapshot<_Data>> Function(bool metadataChanges) _snapshots;
+
+  @override
+  Stream<DocumentSnapshot<_Data>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) => _snapshots(includeMetadataChanges);
+}
+
+class _Snapshot extends Fake implements DocumentSnapshot<_Data> {
+  _Snapshot(this._data, {bool pending = false}) : metadata = _Metadata(pending);
+
+  final _Data _data;
+
+  @override
+  final SnapshotMetadata metadata;
+
+  @override
+  bool get exists => true;
+
+  @override
+  _Data data() => _data;
+}
+
+class _Metadata extends Fake implements SnapshotMetadata {
+  _Metadata(this.hasPendingWrites);
+
+  @override
+  final bool hasPendingWrites;
 }
 
 class _FailingDoc extends Fake implements DocumentReference<_Data> {
@@ -164,10 +202,13 @@ void main() {
       expect(made.status, InviteStatus.pending);
     });
 
-    test('fails when the server cannot say when the invite was made', () async {
+    test('fails offline, making no invite for later', () async {
       firestore.offline = true;
 
       await expectLater(repo.create('h1'), throwsA(isA<FirebaseException>()));
+
+      firestore.offline = false;
+      expect((await firestore.collection('households/h1/invites').get()).docs, isEmpty);
     });
 
     test('002-FR-004: gives each invite a token of its own, 128 bits long', () async {
@@ -199,6 +240,30 @@ void main() {
         expect(seen, [invite(), invite(status: status)]);
       });
     }
+
+    test('002-FR-004: is cancelled only once the server has it', () async {
+      const cancelled = {'status': 'cancelled'};
+      final snapshots = StreamController<DocumentSnapshot<_Data>>();
+      addTearDown(snapshots.close);
+      late bool followsMetadata;
+      firestore.followed['households/h1/invites/t1'] = (metadataChanges) {
+        followsMetadata = metadataChanges;
+        return snapshots.stream;
+      };
+      final seen = follow();
+
+      snapshots
+        ..add(_Snapshot(const {'status': 'pending'}))
+        ..add(_Snapshot(cancelled, pending: true));
+      await pumpEventQueue();
+      expect(seen, [invite()]);
+
+      // Firestore reports the write reaching the server as a metadata change.
+      expect(followsMetadata, isTrue);
+      snapshots.add(_Snapshot(cancelled));
+      await pumpEventQueue();
+      expect(seen, [invite(), invite(status: InviteStatus.cancelled)]);
+    });
 
     test('gives an invite deleted with its household as cancelled', () async {
       await addInvite();
