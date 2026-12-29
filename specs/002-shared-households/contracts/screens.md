@@ -50,7 +50,8 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 
 ## Scan
 
-- Camera view with "Scan the code on the other person's phone". The camera permission is asked for the first time this opens. Refused: "Allow the camera in Settings to scan the code".
+- Camera view with "Scan the code on the other person's phone". The camera permission is asked for the first time this opens. Refused: "Allow the camera in Settings to scan the code", until the person comes back to the app having allowed it.
+- A camera that can't start for another reason: "The camera couldn't be started. Close this screen and try again." The failure is also reported (user's decision while building T024, 2026-12-29).
 - A scanned code that isn't an invite: "That isn't an invite code".
 
 ## Join

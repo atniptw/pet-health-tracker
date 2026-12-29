@@ -58,6 +58,7 @@ void main() {
         accounts: from('accounts').accounts,
         households: from('households').households,
         invites: from('invites').invites,
+        camera: from('camera').camera.call,
         signedIn: changed == 'signedIn',
         household: changed == 'household'
             ? const Household(id: 'home', name: 'Home', ownerId: 'sam')
@@ -75,6 +76,7 @@ void main() {
       'accounts',
       'households',
       'invites',
+      'camera',
       'signedIn',
       'household',
       'asksToBring',

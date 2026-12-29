@@ -11,6 +11,7 @@ import 'package:pet_health_tracker/data/repositories.dart';
 import 'package:pet_health_tracker/domain/pet.dart';
 import 'package:pet_health_tracker/ui/session/session.dart';
 
+import 'fake_camera.dart';
 import 'test_app.dart';
 
 /// [MockFirebaseAuth], also telling each new listener who is signed in, as
@@ -50,6 +51,7 @@ class HouseholdApp {
   }
 
   final TestApp phone;
+  final camera = FakeCamera();
   final firestore = FakeFirebaseFirestore();
   final auth = _Auth(MockUser(uid: 'sam', displayName: 'Sam'));
   late final AccountRepository accounts;
@@ -73,6 +75,7 @@ class HouseholdApp {
     accounts: accounts,
     households: households,
     invites: invites,
+    camera: camera.call,
     settings: phone.settings,
     openHousehold: (householdId, uid) async {
       await mayOpen;

@@ -12,6 +12,7 @@ import 'package:pet_health_tracker/ui/app_scope.dart';
 import 'package:pet_health_tracker/ui/log/log_screen.dart';
 import 'package:pet_health_tracker/ui/session/session.dart';
 
+import '../../support/fake_camera.dart';
 import '../../support/household_app.dart';
 import '../../support/test_app.dart';
 
@@ -217,6 +218,7 @@ void main() {
     setUp(() => phoneHasRecords = () async => false);
 
     final invites = _Invites();
+    final camera = FakeCamera();
 
     Future<void> pumpSession(WidgetTester tester, {LocalSettings? settings}) => tester.pumpWidget(
       Session(
@@ -224,6 +226,7 @@ void main() {
         accounts: accounts,
         households: households,
         invites: invites,
+        camera: camera.call,
         settings: settings ?? phone.settings,
         openHousehold: (householdId, uid) {
           final answer = Completer<LogRepositories>();
@@ -282,7 +285,7 @@ void main() {
       expect(opened, isEmpty);
     });
 
-    testWidgets('gives the app the accounts, households and invites', (tester) async {
+    testWidgets('gives the app the accounts, households, invites and camera', (tester) async {
       await pumpSession(tester);
       await send(tester, null);
 
@@ -290,6 +293,7 @@ void main() {
       expect(scope.accounts, same(accounts));
       expect(scope.households, same(households));
       expect(scope.invites, same(invites));
+      expect(scope.camera, camera.call);
     });
 
     testWidgets('says who is signed in and which household is shown, as they change', (
