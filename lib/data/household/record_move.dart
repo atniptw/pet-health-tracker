@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../local/local_settings.dart';
 import '../local/phone_records.dart';
+import '../repository_errors.dart';
 import 'documents.dart';
 import 'household_event_type_repository.dart';
+import 'my_households.dart';
 import 'paths.dart';
 
 /// The most writes Firestore takes in one batch.
@@ -18,7 +20,13 @@ class RecordMove {
   final PhoneRecords _phone;
   final LocalSettings _settings;
 
-  ({String householdId, String uid, Future<void> done})? _running;
+  ({
+    String householdId,
+    String uid,
+    Future<void> done,
+    Future<void> Function(void Function() onProgress) tryAgain,
+  })?
+  _running;
 
   /// Runs each time the server has taken a batch of the move running.
   void Function()? _onProgress;
@@ -28,6 +36,9 @@ class RecordMove {
   /// names. Carries on an unfinished move into [householdId] with the
   /// [samePets] it started with, and joins one that is still running.
   ///
+  /// Throws [AlreadyMoving] while a move into another household or for
+  /// someone else is running, since both would send the same records.
+  ///
   /// Runs [onProgress] each time the server has taken a batch, in place of
   /// that of the call it joined.
   Future<void> into(
@@ -36,17 +47,34 @@ class RecordMove {
     required Map<String, String> samePets,
     void Function()? onProgress,
   }) {
-    _onProgress = onProgress;
-    if (_running case (householdId: final into, uid: final by, :final done)
-        when into == householdId && by == uid) {
-      return done;
+    final running = _running;
+    if (running != null && (running.householdId != householdId || running.uid != uid)) {
+      return throwIfRunning();
     }
-    late final Future<void> done;
-    done = _start(householdId, uid, samePets).whenComplete(() {
-      if (_running?.done == done) _running = null;
-    });
-    _running = (householdId: householdId, uid: uid, done: done);
+    _onProgress = onProgress;
+    if (running != null) return running.done;
+    final done = _start(householdId, uid, samePets).whenComplete(() => _running = null);
+    _running = (
+      householdId: householdId,
+      uid: uid,
+      done: done,
+      tryAgain: (onProgress) =>
+          into(householdId, uid: uid, samePets: samePets, onProgress: onProgress),
+    );
     return done;
+  }
+
+  /// Throws [AlreadyMoving] while a move is running.
+  Future<void> throwIfRunning() async {
+    if (_running case final running?) {
+      final household = await watchHousehold(_firestore, running.householdId).first;
+      throw AlreadyMoving(
+        running.householdId,
+        householdName: household?.name,
+        done: running.done,
+        tryAgain: running.tryAgain,
+      );
+    }
   }
 
   Future<void> _start(String householdId, String uid, Map<String, String> samePets) async {

@@ -263,7 +263,7 @@ class _SessionState extends State<Session> {
         key: ValueKey(householdId),
         move: (onProgress) =>
             widget.households.bringPhoneRecords(householdId, onProgress: onProgress),
-        onMoved: () {
+        onMoved: (_) {
           if (_latest case final mine?) unawaited(_choose(mine));
         },
       ),

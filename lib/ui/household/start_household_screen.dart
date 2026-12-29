@@ -48,15 +48,17 @@ class _StartHouseholdScreenState extends State<StartHouseholdScreen> {
     await households.bringPhoneRecords(household.id, onProgress: onProgress);
   }
 
+  void _showLog(String? elsewhereId) {
+    if (elsewhereId != null) AppScope.of(context).showHousehold!(elsewhereId);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     final households = AppScope.of(context).households!;
     return Scaffold(
       appBar: AppBar(title: const Text('Start a household')),
-      body: MovingRecords(
-        move: (onProgress) => _start(households, onProgress),
-        onMoved: () => Navigator.of(context).popUntil((route) => route.isFirst),
-      ),
+      body: MovingRecords(move: (onProgress) => _start(households, onProgress), onMoved: _showLog),
     );
   }
 }

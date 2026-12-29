@@ -59,15 +59,8 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
     watch,
   );
 
-  /// Emits null once the household is deleted or the person is no longer a
-  /// member, when the rules refuse reading it.
   @override
-  Stream<Household?> watch(String householdId) => nullOnceRefused(
-    _firestore
-        .doc(householdPath(householdId))
-        .snapshots()
-        .map((doc) => doc.exists ? householdFromDoc(doc) : null),
-  );
+  Stream<Household?> watch(String householdId) => watchHousehold(_firestore, householdId);
 
   /// A member is listed once their name has arrived.
   @override
@@ -122,6 +115,7 @@ class FirestoreHouseholdRepository implements HouseholdRepository {
   }
 
   Future<Household> _create(String uid) async {
+    await _move.throwIfRunning();
     final person = _firestore.doc(personPath(uid));
     // Read from the server, so a phone that is offline fails here rather
     // than waiting on the batch.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pet_health_tracker/data/repositories.dart';
 import 'package:pet_health_tracker/ui/household/moving_records.dart';
 
 import '../../support/screen_checks.dart';
@@ -11,9 +12,13 @@ void main() {
   late List<({Completer<void> done, VoidCallback progress})> runs;
   late int moved;
 
+  /// Where the records went, when it isn't where the move was for.
+  String? movedElsewhere;
+
   setUp(() {
     runs = [];
     moved = 0;
+    movedElsewhere = null;
   });
 
   const moving = 'Moving your pets and events…';
@@ -29,7 +34,10 @@ void main() {
             runs.add((done: done, progress: onProgress));
             return done.future;
           },
-          onMoved: () => moved++,
+          onMoved: (elsewhere) {
+            moved++;
+            movedElsewhere = elsewhere;
+          },
         ),
       ),
     ),
@@ -163,5 +171,107 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isA<StateError>());
+  });
+
+  group('held back by a move that is already running', () {
+    late Completer<void> other;
+    late List<({Completer<void> done, VoidCallback progress})> otherRuns;
+    const movingHome = 'Your pets and events are already moving into Home.';
+
+    setUp(() => otherRuns = []);
+
+    AlreadyMoving alreadyMoving({String? name = 'Home'}) {
+      other = Completer();
+      return AlreadyMoving(
+        'home',
+        householdName: name,
+        done: other.future,
+        tryAgain: (onProgress) {
+          otherRuns.add((done: Completer(), progress: onProgress));
+          return otherRuns.last.done.future;
+        },
+      );
+    }
+
+    Future<void> pumpHeldBack(WidgetTester tester, {String? name = 'Home'}) async {
+      await pumpMove(tester);
+      runs.single.done.completeError(alreadyMoving(name: name));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('002-SC-004: says where the records are going, then goes on there', (tester) async {
+      await pumpHeldBack(tester);
+      expect(find.text(movingHome), findsOneWidget);
+      expect(find.text(moving), findsNothing);
+      await expectAccessible(tester);
+
+      await tester.pump(moveStallLimit);
+      expect(find.text(movingHome), findsOneWidget);
+      expect(again, findsNothing);
+      expect(moved, 0);
+
+      other.complete();
+      await tester.pumpAndSettle();
+      expect(moved, 1);
+      expect(movedElsewhere, 'home');
+      expect(runs, hasLength(1));
+    });
+
+    testWidgets('002-SC-004: when that move fails, "Try again" runs that one again', (
+      tester,
+    ) async {
+      await pumpHeldBack(tester);
+      other.completeError(Exception('refused'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isA<StateError>());
+      expectStopped();
+
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(runs, hasLength(1));
+      expect(otherRuns, hasLength(1));
+      expect(find.text(movingHome), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 29));
+      otherRuns.single.progress();
+      await tester.pump(const Duration(seconds: 29));
+      expect(find.text(movingHome), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expectStopped();
+
+      otherRuns.single.done.complete();
+      await tester.pumpAndSettle();
+      expect(moved, 1);
+      expect(movedElsewhere, 'home');
+    });
+
+    testWidgets('learning it after stalling replaces "Try again"', (tester) async {
+      await pumpMove(tester);
+      await tester.pump(moveStallLimit);
+      expectStopped();
+
+      runs.single.done.completeError(alreadyMoving());
+      await tester.pumpAndSettle();
+
+      expect(find.text(movingHome), findsOneWidget);
+      expect(again, findsNothing);
+    });
+
+    testWidgets('into a household they cannot read, only says they are moving', (tester) async {
+      await pumpHeldBack(tester, name: null);
+
+      expectMoving();
+    });
+
+    testWidgets('learning it once the screen is gone does nothing', (tester) async {
+      await pumpMove(tester);
+      await tester.pumpWidget(const SizedBox());
+
+      runs.single.done.completeError(alreadyMoving());
+      other.complete();
+      await tester.pumpAndSettle();
+
+      expect(moved, 0);
+    });
   });
 }

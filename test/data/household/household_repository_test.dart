@@ -288,6 +288,25 @@ void main() {
     expect(repo.create(), same(running));
   });
 
+  test("002-SC-004: create makes no household while the phone's records are moving into another, "
+      'and works once that move has ended', () async {
+    await addHousehold('h1', 'Home');
+    firestore.unanswered = true;
+    final moving = repo.bringPhoneRecords('h1');
+    await pumpEventQueue();
+    firestore.unanswered = false;
+
+    await expectLater(
+      repo.create(),
+      throwsA(isA<AlreadyMoving>().having((held) => held.householdId, 'householdId', 'h1')),
+    );
+    expect(await ids('households'), ['h1']);
+
+    firestore.lost.single.completeError(_failure('unavailable'));
+    await expectLater(moving, throwsA(isA<FirebaseException>()));
+    expect((await repo.create()).id, 'new-home');
+  });
+
   test('create fails offline, starting no household, and works once online', () async {
     firestore.offline = true;
 

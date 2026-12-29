@@ -4,6 +4,9 @@ import '../domain/invite.dart';
 import '../domain/medical_event.dart';
 import '../domain/person.dart';
 import '../domain/pet.dart';
+import 'repository_errors.dart';
+
+export 'repository_errors.dart';
 
 /// Reads and changes the caregiver's pets.
 abstract interface class PetRepository {
@@ -197,7 +200,8 @@ abstract interface class HouseholdRepository {
 
   /// Creates a household owned by the signed-in person (FR-002), or returns
   /// the one started since they signed in, so that starting twice makes one.
-  /// Leaves the phone's records for [bringPhoneRecords].
+  /// Leaves the phone's records for [bringPhoneRecords]. Throws
+  /// [AlreadyMoving], creating nothing, while they are moving into another.
   Future<Household> create();
 
   /// Moves the phone's records into an existing household, with each pet id
@@ -205,6 +209,8 @@ abstract interface class HouseholdRepository {
   /// 2026-11-29). An unfinished move into that household carries on with the
   /// [samePets] it started with, and one still running is joined (research
   /// §4). [onProgress] runs each time the server has taken a batch of them.
+  /// Throws [AlreadyMoving], moving nothing, while a move into another
+  /// household or for someone else is running.
   Future<void> bringPhoneRecords(
     String householdId, {
     Map<String, String> samePets = const {},
@@ -277,24 +283,4 @@ abstract interface class InviteRepository {
   /// them with [HouseholdRepository.bringPhoneRecords], into this household or
   /// a new one from [HouseholdRepository.create] (FR-002, research §6).
   Future<Household> join(InviteCode code);
-}
-
-/// Signing in needs a connection, and there is none.
-class NotOnline implements Exception {}
-
-/// The caller owns [households], so must hand them over or delete them
-/// first (FR-014).
-class StillOwner implements Exception {
-  const StillOwner(this.households);
-
-  final List<Household> households;
-}
-
-/// Why [InviteRepository.join] refused a code.
-enum InviteRefusal { used, cancelled, expired, notAnInvite }
-
-class InviteRefused implements Exception {
-  const InviteRefused(this.reason);
-
-  final InviteRefusal reason;
 }

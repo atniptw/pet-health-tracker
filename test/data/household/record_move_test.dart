@@ -393,34 +393,107 @@ void main() {
       ('into another household', 'h2', 'u1'),
       ('by someone else', 'h1', 'u2'),
     ]) {
-      test('is not joined by a move $whose', () async {
+      test('002-SC-004: holds back a move $whose, which moves nothing', () async {
+        await firestore.doc('households/h1').set({'name': 'Home', 'ownerId': 'u1'});
         await start();
+        var progress = 0;
 
-        final other = move.into(householdId, uid: uid, samePets: const {});
-        await untilWaiting(2);
+        await expectLater(
+          move.into(householdId, uid: uid, samePets: const {}, onProgress: () => progress++),
+          throwsA(
+            isA<AlreadyMoving>()
+                .having((held) => held.householdId, 'householdId', 'h1')
+                .having((held) => held.householdName, 'householdName', 'Home')
+                .having((held) => held.done, 'done', same(first)),
+          ),
+        );
         connection.complete();
-        await Future.wait([first, other]);
+        await first;
 
-        expect(firestore.batchSizes, [1, 1]);
+        expect(waiting, 1);
+        expect(progress, 0);
+        expect(await docs('pets', 'h2'), isEmpty);
+        expect((await docs('pets')).keys, ['id-1']);
       });
     }
 
-    test('is still joined after an older move has finished', () async {
+    test('leaves out the name of a household that is gone', () async {
       await start();
-      final older = connection;
-      connection = Completer();
-      final newer = move.into('h2', uid: 'u1', samePets: const {});
-      await untilWaiting(2);
-      older.complete();
-      await first;
 
-      // A second move would send this pet.
-      await addPet('Bella');
-      final again = move.into('h2', uid: 'u1', samePets: const {});
+      await expectLater(
+        move.into('h2', uid: 'u1', samePets: const {}),
+        throwsA(isA<AlreadyMoving>().having((held) => held.householdName, 'householdName', isNull)),
+      );
       connection.complete();
-      await Future.wait([newer, again]);
+      await first;
+    });
 
-      expect(waiting, 2);
+    test('still reports to its own call while it holds another back', () async {
+      var progress = 0;
+      await start();
+      final again = move.into('h1', uid: 'u1', samePets: const {}, onProgress: () => progress++);
+
+      await expectLater(
+        move.into('h2', uid: 'u1', samePets: const {}),
+        throwsA(isA<AlreadyMoving>()),
+      );
+      connection.complete();
+      await again;
+
+      expect(progress, 1);
+    });
+
+    test('002-SC-004: tried again by the move it held back, carries on with its own matched pets, '
+        'saved or not', () async {
+      firestore.failingBatch = 1;
+      final max = await addPet();
+      final event = await log(max);
+      connection = Completer();
+      waiting = 0;
+      firestore.beforeCommit = () {
+        waiting++;
+        return connection.future;
+      };
+      first = moveAll(samePets: {max.id: 'home-max'});
+      await untilWaiting(1);
+      final held = await move
+          .into('h2', uid: 'u1', samePets: const {})
+          .then<AlreadyMoving?>((_) => null, onError: (Object error) => error as AlreadyMoving);
+      connection.complete();
+      await expectLater(first, throwsA(isA<FirebaseException>()));
+      await settings.clearMovingToHousehold();
+      var progress = 0;
+
+      await held!.tryAgain(() => progress++);
+
+      expect((await docs('events'))[event.id], containsPair('petId', 'home-max'));
+      expect((await docs('events'))[event.id], containsPair('loggedBy', 'u1'));
+      expect(await docs('pets'), isEmpty);
+      expect(await docs('events', 'h2'), isEmpty);
+      expect(progress, 1);
+      await expectPhoneEmpty();
+    });
+
+    test('once it has finished, no longer holds back a move into another household', () async {
+      await start();
+      connection.complete();
+      await first;
+      final bella = await addPet('Bella');
+
+      await move.into('h2', uid: 'u1', samePets: const {});
+
+      expect((await docs('pets', 'h2')).keys, [bella.id]);
+    });
+
+    test('once it has failed, no longer holds back a move into another household', () async {
+      firestore.failingBatch = 1;
+      await start();
+      connection.complete();
+      await expectLater(first, throwsA(isA<FirebaseException>()));
+
+      await move.into('h2', uid: 'u1', samePets: const {});
+
+      expect(await docs('pets', 'h2'), hasLength(1));
     });
   });
 

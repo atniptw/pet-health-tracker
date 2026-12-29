@@ -77,6 +77,7 @@ lib/
 │   └── medical_event.dart          # gains loggedBy, editedBy, editedAt
 ├── data/
 │   ├── repositories.dart           # gains AccountRepository, HouseholdRepository, InviteRepository
+│   ├── repository_errors.dart      # what the repositories throw
 │   ├── local/                      # 001's, plus the new settings keys, and the phone's records read and deleted as a whole
 │   └── household/
 │       ├── paths.dart              # document paths and field names

@@ -37,3 +37,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T022 | 3 | clean-code 2, comment-hygiene 3, docs-sync 2, test-quality 4 | 1 | 3 | chose that scanning a code for a household they're already in opens it | — |
 | T023 | 2 | clean-code 1, docs-sync 1 | 1 | 3 | chose what shows when an invite can't be made and when joining fails: "You need to be online to …" with "Try again" | — |
 | T024 | 2 | docs-sync 1, flutter-lifecycle 1 | 1 | 3 | chose what Scan says when the camera can't start | — |
+| T041 | 2 | clean-code 1, docs-sync 2 | 2 | 3 | chose what shows when a second move is held back: where the records are already going, then that household's Log; and that "Try again" finishes the first move if it fails | — |
