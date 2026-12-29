@@ -18,6 +18,7 @@ class AppScope extends InheritedWidget {
     this.signedIn = false,
     this.household,
     this.showHousehold,
+    this.phoneHasRecords,
     this.asksToBring = false,
     required super.child,
   });
@@ -41,6 +42,10 @@ class AppScope extends InheritedWidget {
 
   /// Makes one of the person's households the current one and shows its log.
   final void Function(String householdId)? showHousehold;
+
+  /// Whether there are pets or events on the phone. A failed read is reported
+  /// and gives false.
+  final Future<bool> Function()? phoneHasRecords;
 
   /// Whether to ask where the phone's pets and events go, now that the
   /// person's household shows instead of them.

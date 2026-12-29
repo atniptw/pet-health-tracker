@@ -95,7 +95,7 @@ lib/
 │       ├── record_move.dart        # moving the phone's records in (research §4)
 │       └── batch_delete.dart       # household and account deletion (research §13)
 └── ui/
-    ├── app_scope.dart              # gains the account, household and invite repositories, the camera, whether someone is signed in, the current household, and whether to ask where the phone's records go
+    ├── app_scope.dart              # gains the account, household and invite repositories, the camera, whether someone is signed in, the current household, whether the phone has records, and whether to ask where they go
     ├── session/                    # signed in or out, current household, removal notice
     ├── account/                    # Sign in, Your name, Account
     ├── household/                  # Households, Household, Member, Start a household, Bring records, and which of the sharing screens Log and First pet offer
