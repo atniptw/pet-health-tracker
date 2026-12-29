@@ -2,8 +2,9 @@ import 'package:flutter/widgets.dart';
 
 import '../data/repositories.dart';
 import '../domain/household.dart';
+import 'invite/scan_screen.dart';
 
-/// Gives the widgets below it the app's repositories.
+/// Gives the widgets below it the app's repositories and the camera.
 class AppScope extends InheritedWidget {
   const AppScope({
     super.key,
@@ -13,6 +14,7 @@ class AppScope extends InheritedWidget {
     this.accounts,
     this.households,
     this.invites,
+    this.camera,
     this.signedIn = false,
     this.household,
     this.showHousehold,
@@ -28,6 +30,9 @@ class AppScope extends InheritedWidget {
   final AccountRepository? accounts;
   final HouseholdRepository? households;
   final InviteRepository? invites;
+
+  /// Scans invite codes; null where signing in isn't offered.
+  final ScanCamera? camera;
 
   final bool signedIn;
 
@@ -49,6 +54,7 @@ class AppScope extends InheritedWidget {
       accounts != oldWidget.accounts ||
       households != oldWidget.households ||
       invites != oldWidget.invites ||
+      camera != oldWidget.camera ||
       signedIn != oldWidget.signedIn ||
       household != oldWidget.household ||
       asksToBring != oldWidget.asksToBring;

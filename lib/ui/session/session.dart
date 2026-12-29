@@ -10,6 +10,7 @@ import '../app_scope.dart';
 import '../common/centered_message.dart';
 import '../common/read_failure.dart';
 import '../household/moving_records.dart';
+import '../invite/scan_screen.dart';
 
 /// Opens the event log of a household for its member with the given uid.
 typedef OpenHousehold = Future<LogRepositories> Function(String householdId, String uid);
@@ -38,6 +39,7 @@ class Session extends StatefulWidget {
     required this.accounts,
     required this.households,
     required this.invites,
+    required this.camera,
     required this.settings,
     required this.openHousehold,
     required this.phoneHasRecords,
@@ -49,6 +51,7 @@ class Session extends StatefulWidget {
   final AccountRepository accounts;
   final HouseholdRepository households;
   final InviteRepository invites;
+  final ScanCamera camera;
   final LocalSettings settings;
   final OpenHousehold openHousehold;
 
@@ -245,6 +248,7 @@ class _SessionState extends State<Session> {
       accounts: widget.accounts,
       households: widget.households,
       invites: widget.invites,
+      camera: widget.camera,
       signedIn: _uid != null,
       household: _household,
       showHousehold: _showHousehold,

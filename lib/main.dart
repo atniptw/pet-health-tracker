@@ -24,6 +24,7 @@ import 'data/local/local_settings.dart';
 import 'data/local/phone_records.dart';
 import 'data/repositories.dart';
 import 'firebase_options.dart';
+import 'ui/invite/device_camera.dart';
 import 'ui/session/session.dart';
 
 /// The name of the app's database file in the platform's databases folder.
@@ -77,6 +78,7 @@ Session _session(Database db, LocalEventTypeRepository eventTypes) {
     ),
     households: FirestoreHouseholdRepository(auth, firestore, records, settings, _ids),
     invites: FirestoreInviteRepository(auth, firestore, DateTime.now),
+    camera: DeviceCamera.new,
     settings: settings,
     openHousehold: (householdId, uid) => openHouseholdLog(
       firestore,
