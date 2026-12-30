@@ -5,18 +5,24 @@ import 'package:flutter/material.dart';
 import '../../data/repositories.dart';
 import '../../domain/household.dart';
 import '../app_scope.dart';
+import '../common/read_failure.dart';
 import '../common/watched_view.dart';
+import '../invite/invite_code_screen.dart';
 import 'rename_household_dialog.dart';
 
-/// A household's name, "Rename" for those whose level allows it, and its
-/// members with their levels (FR-003, FR-011).
+/// A household's name and its members with their levels, with "Rename" and
+/// "Invite someone" for those whose level allows them (FR-003, FR-004,
+/// FR-011).
 ///
 /// A failed read is reported to the app's error handler and leaves out what
 /// it was for until it is read.
 class HouseholdScreen extends StatefulWidget {
-  const HouseholdScreen({super.key, required this.householdId});
+  const HouseholdScreen({super.key, required this.householdId, required this.clock});
 
   final String householdId;
+
+  /// Passed to the invite code screen.
+  final Clock clock;
 
   @override
   State<HouseholdScreen> createState() => _HouseholdScreenState();
@@ -25,8 +31,12 @@ class HouseholdScreen extends StatefulWidget {
 class _HouseholdScreenState extends State<HouseholdScreen> {
   HouseholdRepository? _repository;
   late Stream<Household?> _household;
-  late Stream<Membership?> _mine;
+  StreamSubscription<Membership?>? _mine;
   late Stream<List<Member>> _members;
+
+  /// The person's level in the household; null until it is read, and once
+  /// they aren't in it.
+  Role? _role;
 
   /// Before the first build, and whenever [AppScope] holds another household
   /// repository than before, follows the household in it.
@@ -37,9 +47,30 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
     if (repository == _repository) return;
     _repository = repository;
     _household = repository.watch(widget.householdId);
-    _mine = repository.watchMyMembership(widget.householdId);
     _members = repository.watchMembers(widget.householdId);
+    unawaited(_mine?.cancel());
+    _role = null;
+    _mine = repository
+        .watchMyMembership(widget.householdId)
+        .listen(
+          (mine) => setState(() => _role = mine?.role),
+          onError: (Object _, StackTrace stack) => reportReadFailure('Reading your level', stack),
+        );
   }
+
+  @override
+  void dispose() {
+    unawaited(_mine?.cancel());
+    super.dispose();
+  }
+
+  void _invite() => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InviteCodeScreen(householdId: widget.householdId, clock: widget.clock),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -64,6 +95,10 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
             ],
           ),
         ),
+        if (_role?.canInvite ?? false) ...[
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _invite, child: const Text('Invite someone')),
+        ],
       ],
     ),
   );
@@ -76,16 +111,11 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
           child: Text(household.name, style: Theme.of(context).textTheme.headlineSmall),
         ),
       ),
-      WatchedView(
-        stream: _mine,
-        what: 'Reading your level',
-        builder: (context, mine) => mine != null && mine.role.canRename
-            ? TextButton(
-                onPressed: () => unawaited(RenameHouseholdDialog.show(context, household)),
-                child: const Text('Rename'),
-              )
-            : const SizedBox.shrink(),
-      ),
+      if (_role?.canRename ?? false)
+        TextButton(
+          onPressed: () => unawaited(RenameHouseholdDialog.show(context, household)),
+          child: const Text('Rename'),
+        ),
     ],
   );
 

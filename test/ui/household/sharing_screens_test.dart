@@ -9,6 +9,7 @@ import 'package:pet_health_tracker/ui/account/sign_in_screen.dart';
 import 'package:pet_health_tracker/ui/account/your_name_screen.dart';
 import 'package:pet_health_tracker/ui/household/household_screen.dart';
 import 'package:pet_health_tracker/ui/household/start_household_screen.dart';
+import 'package:pet_health_tracker/ui/invite/scan_screen.dart';
 import 'package:pet_health_tracker/ui/log/log_screen.dart';
 import 'package:pet_health_tracker/ui/pets/first_pet_screen.dart';
 
@@ -86,13 +87,32 @@ void main() {
       expect(find.widgetWithText(ListView, 'Rex'), findsOneWidget);
 
       await tap(tester, menu);
-      expect(items(tester), ['Pets', 'My event types', 'Start a household', 'Account']);
+      expect(items(tester), [
+        'Pets',
+        'My event types',
+        'Start a household',
+        'Join a household',
+        'Account',
+      ]);
       await tap(tester, find.text('Start a household'));
       expect(find.byType(YourNameScreen), findsOneWidget);
       await tap(tester, find.text('Continue'));
 
       expect(find.widgetWithText(AppBar, "Sam's household"), findsOneWidget);
       expect(find.widgetWithText(ListView, 'Rex'), findsOneWidget);
+    });
+
+    testWidgets('002-US2-S1: signed in with no household yet, "Join a household" asks for the '
+        'name, then scans a code', (tester) async {
+      await signIn();
+      await open(tester);
+
+      await tap(tester, menu);
+      await tap(tester, find.text('Join a household'));
+      expect(find.byType(YourNameScreen), findsOneWidget);
+      await tap(tester, find.text('Continue'));
+
+      expect(find.byType(ScanScreen), findsOneWidget);
     });
 
     testWidgets('002-SC-004: a household that opened while the name was typed is not followed by '
@@ -158,13 +178,15 @@ void main() {
       expect(find.byType(SignInScreen), findsOneWidget);
     });
 
-    testWidgets('002-US1-S2: signed in with no household yet, offers "Start a household" and '
-        '"Account"', (tester) async {
+    testWidgets('002-US1-S2: signed in with no household yet, offers "Start a household", '
+        '"Join a household" and "Account"', (tester) async {
       await signIn();
       await open(tester);
 
       expect(find.widgetWithText(TextButton, 'Share with others'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Join a household'), findsOneWidget);
       expect(find.widgetWithText(TextButton, 'Account'), findsOneWidget);
+      await expectAccessible(tester);
       await tap(tester, find.widgetWithText(TextButton, 'Start a household'));
       await tap(tester, find.text('Continue'));
 

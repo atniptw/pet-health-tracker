@@ -27,11 +27,18 @@ class _Auth extends MockFirebaseAuth {
   });
 }
 
-/// A phone with [phone]'s records whose app can sign in as Sam (`sam`), on a
-/// [FakeFirebaseFirestore] and a [MockFirebaseAuth]. [google] stands in for
-/// the Google sign-in sheet, which otherwise signs in at once.
+/// A phone with [phone]'s records whose app can sign in as [name] (default
+/// Sam, `sam`), on a [MockFirebaseAuth] and a [FakeFirebaseFirestore],
+/// which is [shared] with other phones if given. [google] stands in for the
+/// Google sign-in sheet, which otherwise signs in at once.
 class HouseholdApp {
-  HouseholdApp(this.phone, {SignInSheet? google}) {
+  HouseholdApp(
+    this.phone, {
+    SignInSheet? google,
+    String name = 'Sam',
+    FakeFirebaseFirestore? shared,
+  }) : firestore = shared ?? FakeFirebaseFirestore(),
+       auth = _Auth(MockUser(uid: name.toLowerCase(), displayName: name)) {
     accounts = FirestoreAccountRepository(
       auth,
       firestore,
@@ -52,8 +59,8 @@ class HouseholdApp {
 
   final TestApp phone;
   final camera = FakeCamera();
-  final firestore = FakeFirebaseFirestore();
-  final auth = _Auth(MockUser(uid: 'sam', displayName: 'Sam'));
+  final FakeFirebaseFirestore firestore;
+  final MockFirebaseAuth auth;
   late final AccountRepository accounts;
   late final HouseholdRepository households;
   late final InviteRepository invites;
@@ -61,7 +68,7 @@ class HouseholdApp {
   /// Completes when a household's log may open.
   Future<void>? mayOpen;
 
-  /// A sign-in sheet that signs in as Sam.
+  /// A sign-in sheet that signs in at once.
   Future<UserCredential?> signInSheet() => auth.signInWithCredential(null);
 
   /// [child] in a [MaterialApp] inside the app's [Session].

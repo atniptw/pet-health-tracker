@@ -30,7 +30,7 @@ class TestApp {
   /// The clock the repositories read, for screens that take one.
   final Clock clock;
 
-  /// The ids the repositories use, counting on.
+  /// Makes the ids the repositories use.
   final IdGenerator ids;
 
   final LocalSettings settings;
@@ -48,22 +48,23 @@ class TestApp {
 }
 
 /// Opens a [TestApp] whose clock always reads [now] (default 2026-11-14 12:00
-/// local) and whose ids are `id-1`, `id-2`, …; the database closes when the
-/// test ends.
-Future<TestApp> openTestApp({DateTime? now}) async {
+/// local) and whose ids come from [ids] (default `id-1`, `id-2`, …); the
+/// database closes when the test ends.
+Future<TestApp> openTestApp({DateTime? now, IdGenerator? ids}) async {
   final db = await openTestDatabase();
   addTearDown(db.close);
   final time = now ?? DateTime(2026, 11, 14, 12);
   DateTime clock() => time;
   var count = 0;
-  String ids() => 'id-${++count}';
-  final eventTypes = await LocalEventTypeRepository.open(db, ids);
+  String counting() => 'id-${++count}';
+  final newId = ids ?? counting;
+  final eventTypes = await LocalEventTypeRepository.open(db, newId);
   return TestApp._(
-    LocalPetRepository(db, clock, ids),
+    LocalPetRepository(db, clock, newId),
     eventTypes,
-    LocalEventRepository(db, eventTypes, clock, ids),
+    LocalEventRepository(db, eventTypes, clock, newId),
     clock,
-    ids: ids,
+    ids: newId,
     settings: LocalSettings(db),
     records: PhoneRecords(db, eventTypes),
   );
