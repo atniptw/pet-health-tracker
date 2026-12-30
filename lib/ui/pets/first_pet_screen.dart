@@ -20,7 +20,7 @@ import 'pet_form.dart';
 class FirstPetScreen extends StatefulWidget {
   const FirstPetScreen({super.key, required this.clock});
 
-  /// Passed to the archived pets screen.
+  /// Passed to the archived pets screen and the sharing screens.
   final Clock clock;
 
   @override
@@ -59,7 +59,7 @@ class _FirstPetScreenState extends State<FirstPetScreen> {
               alignment: WrapAlignment.center,
               children: [
                 _archivedPets(),
-                for (final screen in SharingScreen.offered(AppScope.of(context)))
+                for (final screen in SharingScreen.offered(AppScope.of(context), widget.clock))
                   TextButton(onPressed: () => screen.open(context), child: Text(screen.label)),
               ],
             ),

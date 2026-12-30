@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_health_tracker/data/repositories.dart';
 import 'package:pet_health_tracker/domain/household.dart';
+import 'package:pet_health_tracker/domain/invite.dart';
 import 'package:pet_health_tracker/ui/app_scope.dart';
 import 'package:pet_health_tracker/ui/household/household_screen.dart';
+import 'package:pet_health_tracker/ui/invite/invite_code_screen.dart';
 
 import '../../support/screen_checks.dart';
 import '../../support/test_app.dart';
@@ -43,18 +45,35 @@ class _Households implements HouseholdRepository {
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// Invites that are never made, keeping what they were asked for.
+class _Invites implements InviteRepository {
+  final households = <String>[];
+
+  @override
+  Future<Invite> create(String householdId) {
+    households.add(householdId);
+    return Completer<Invite>().future;
+  }
+
+  @override
+  Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 const home = Household(id: 'home', name: 'Home', ownerId: 'sam');
 
 void main() {
   late TestApp phone;
   late _Households households;
+  late _Invites invites;
 
   setUp(() async {
     phone = await openTestApp();
     households = _Households();
     addTearDown(households.close);
+    invites = _Invites();
   });
 
+  final invite = find.widgetWithText(FilledButton, 'Invite someone');
   final rename = find.widgetWithText(TextButton, 'Rename');
   final save = find.widgetWithText(FilledButton, 'Save');
   final dialog = find.byType(AlertDialog);
@@ -65,8 +84,11 @@ void main() {
       eventTypes: phone.eventTypes,
       events: phone.events,
       households: households,
+      invites: invites,
       household: household,
-      child: const MaterialApp(home: HouseholdScreen(householdId: 'home')),
+      child: MaterialApp(
+        home: HouseholdScreen(householdId: 'home', clock: phone.clock),
+      ),
     ),
   );
 
@@ -103,6 +125,54 @@ void main() {
       expect(rename, role == Role.member ? findsNothing : findsOneWidget);
     });
   }
+
+  for (final role in Role.values) {
+    testWidgets('002-US2-S1: "Invite someone" is ${role.canInvite ? 'offered to' : 'left out for'} '
+        'someone who is ${role.name}', (tester) async {
+      await openAs(tester, role);
+
+      expect(invite, role == Role.member ? findsNothing : findsOneWidget);
+    });
+  }
+
+  testWidgets('002-US2-S1: "Invite someone" opens Invite code for the household', (tester) async {
+    await openAs(tester, Role.admin);
+    await expectAccessible(tester);
+
+    await tester.tap(invite);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InviteCodeScreen), findsOneWidget);
+    expect(invites.households, ['home']);
+  });
+
+  testWidgets('a level that changes, or ends, changes what is offered', (tester) async {
+    await openAs(tester, Role.member);
+
+    households.mine.add(const Membership(uid: 'sam', role: Role.admin));
+    await tester.pumpAndSettle();
+    expect(invite, findsOneWidget);
+    expect(rename, findsOneWidget);
+
+    households.mine.add(null);
+    await tester.pumpAndSettle();
+    expect(invite, findsNothing);
+    expect(rename, findsNothing);
+  });
+
+  testWidgets('a level that can\'t be read is reported and keeps the rest', (tester) async {
+    await openAs(tester, Role.owner);
+
+    households.mine.addError(Exception('sam refused'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.takeException(),
+      isA<StateError>().having((e) => e.message, 'message', 'Reading your level failed'),
+    );
+    expect(invite, findsOneWidget);
+    expect(find.byType(ListTile), findsNWidgets(3));
+  });
 
   testWidgets('002-FR-003: "Rename" starts from the name and saves the one typed', (tester) async {
     await openAs(tester, Role.owner);
@@ -193,6 +263,7 @@ void main() {
 
   testWidgets('other repositories → their household and members', (tester) async {
     await openAs(tester, Role.owner);
+    final before = households;
     households = _Households();
     addTearDown(households.close);
 
@@ -204,6 +275,18 @@ void main() {
     expect(find.text('Mum'), findsOneWidget);
     expect(find.text('Home'), findsNothing);
     expect(find.text('Mo'), findsOneWidget);
+    expect(before.mine.hasListener, isFalse);
+    expect(rename, findsNothing);
+    expect(invite, findsNothing);
+  });
+
+  testWidgets('stops following the level once closed', (tester) async {
+    await openAs(tester, Role.owner);
+    expect(households.mine.hasListener, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+
+    expect(households.mine.hasListener, isFalse);
   });
 
   testWidgets('shows no name once the household is gone', (tester) async {

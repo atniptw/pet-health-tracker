@@ -6,11 +6,12 @@ import '../../data/report_failure.dart';
 import '../../data/repositories.dart';
 import '../app_scope.dart';
 import '../household/start_household_screen.dart';
+import '../invite/join_screen.dart';
 
 /// Signs in with Google, or with Apple on iOS (FR-001).
 ///
-/// A first sign-in then offers "Start a household", which asks for the
-/// person's name first; a later one closes the screen.
+/// A first sign-in then offers "Start a household" and "Join a household",
+/// which ask for the person's name first; a later one closes the screen.
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
 
@@ -51,9 +52,8 @@ class _SignInScreenState extends State<SignInScreen> {
     });
   }
 
-  void _startHousehold() => unawaited(
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: StartHouseholdScreen.afterName)),
-  );
+  void _open(WidgetBuilder screen) =>
+      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: screen)));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -61,7 +61,17 @@ class _SignInScreenState extends State<SignInScreen> {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: _firstTime
-          ? [FilledButton(onPressed: _startHousehold, child: const Text('Start a household'))]
+          ? [
+              FilledButton(
+                onPressed: () => _open(StartHouseholdScreen.afterName),
+                child: const Text('Start a household'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => _open(JoinScreen.afterName),
+                child: const Text('Join a household'),
+              ),
+            ]
           : _signInChoices(context),
     ),
   );

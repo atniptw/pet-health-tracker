@@ -6,6 +6,7 @@ import '../../data/report_failure.dart';
 import '../../data/repositories.dart';
 import '../../domain/household.dart';
 import '../../domain/invite.dart';
+import '../account/your_name_screen.dart';
 import '../app_scope.dart';
 import '../common/centered_message.dart';
 import '../common/try_again_message.dart';
@@ -39,6 +40,9 @@ class JoinScreen extends StatefulWidget {
       ),
     ),
   );
+
+  /// Asks for the person's name, then opens Scan as [scan] does.
+  static Widget afterName(BuildContext context) => YourNameScreen(onSaved: () => scan(context));
 
   @override
   State<JoinScreen> createState() => _JoinScreenState();

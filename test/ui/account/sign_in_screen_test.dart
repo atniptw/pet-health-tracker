@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_health_tracker/data/household/account_repository.dart';
 import 'package:pet_health_tracker/ui/account/sign_in_screen.dart';
 import 'package:pet_health_tracker/ui/account/your_name_screen.dart';
+import 'package:pet_health_tracker/ui/invite/scan_screen.dart';
 
 import '../../support/household_app.dart';
 import '../../support/screen_checks.dart';
@@ -22,6 +23,7 @@ void main() {
   final google = find.widgetWithText(FilledButton, 'Continue with Google');
   final apple = find.widgetWithText(FilledButton, 'Continue with Apple');
   final start = find.widgetWithText(FilledButton, 'Start a household');
+  final join = find.widgetWithText(FilledButton, 'Join a household');
   const offline = 'You need to be online to sign in';
 
   /// Opens Sign in over a screen saying "log", with [sheet] as Google's.
@@ -90,6 +92,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('log'), findsOneWidget);
     expect((await app.firestore.collection('households').get()).docs, hasLength(1));
+  });
+
+  testWidgets('002-US2-S1: a first sign-in offers "Join a household", which asks for the name '
+      'first, then scans a code', (tester) async {
+    final app = await openSignIn(tester);
+    expect(join, findsNothing);
+    await tester.tap(google);
+    await tester.pumpAndSettle();
+
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+    expect(find.byType(YourNameScreen), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanScreen), findsOneWidget);
+    expect((await app.firestore.collection('households').get()).docs, isEmpty);
   });
 
   testWidgets('a later sign-in closes the screen', (tester) async {

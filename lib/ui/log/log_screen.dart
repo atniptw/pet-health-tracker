@@ -222,7 +222,7 @@ class _LogScreenState extends State<LogScreen> {
             itemBuilder: (_) => [
               PopupMenuItem(onTap: _openPets, child: const Text('Pets')),
               PopupMenuItem(onTap: _openMyEventTypes, child: const Text('My event types')),
-              for (final screen in SharingScreen.offered(scope))
+              for (final screen in SharingScreen.offered(scope, widget.clock))
                 PopupMenuItem(onTap: () => screen.open(context), child: Text(screen.label)),
             ],
           ),
