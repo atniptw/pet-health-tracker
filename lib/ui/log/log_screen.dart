@@ -10,6 +10,7 @@ import '../app_scope.dart';
 import '../common/active_pets_and_types.dart';
 import '../common/read_failure.dart';
 import '../history/pet_history_screen.dart';
+import '../household/household_title.dart';
 import '../household/sharing_screens.dart';
 import '../pets/pets_screen.dart';
 import '../types/my_event_types_screen.dart';
@@ -23,7 +24,8 @@ import 'type_grid.dart';
 /// caregiver's own words. After a save, a "Saved" message naming the
 /// type and the pet. "History" opens the picked pet's history, and is
 /// disabled while none is picked. Its menu opens Pets, My event types and
-/// the sharing screens. In a household, its title is the household's name.
+/// the sharing screens. In a household, its title is the household's name,
+/// which opens the person's households.
 ///
 /// With one active pet, that pet is picked and shown as a heading. With
 /// several, the pet choices show, with the pet last logged for picked if it
@@ -204,7 +206,10 @@ class _LogScreenState extends State<LogScreen> {
     final scope = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(scope.household?.name ?? 'Log'),
+        title: switch (scope.household) {
+          null => const Text('Log'),
+          final household => HouseholdTitle(household),
+        },
         actions: [
           TextButton(
             onPressed: pickedId == null
