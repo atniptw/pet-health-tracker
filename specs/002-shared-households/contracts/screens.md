@@ -6,7 +6,7 @@ What this feature adds to spec 001's screens (`specs/001-medical-event-log/contr
 Signed out: Log menu, First pet ──► "Share with others" ──► Sign in
                                                  ├─ "Start a household" ──► Your name ──► Log (household)
                                                  └─ "Join a household" ──► Your name ──► Scan ──► Join
-Signed in:  Log app bar ──(household name)──► Households ──► switch, "Join a household"
+Signed in:  Log, First pet app bar ──(household name)──► Households ──► switch, "Join a household" ──► Scan ──► Join
             Log menu ──► Household ──► Invite ──► Invite code
             │                     ├──► Member (level, hand over, remove)
             │                     └──► "Rename", "Leave", "Delete household"
@@ -14,6 +14,7 @@ Signed in:  Log app bar ──(household name)──► Households ──► swi
             First pet ──► Household, Account
             (pets or events on the phone) ──► Bring records ──► Log (household)
 Signed in, no household yet:  Log menu, First pet ──► "Start a household" ──► Your name ──► Log (household)
+                                                  ├─► "Join a household" ──► Your name ──► Scan ──► Join
                                                   └─► Account
 ```
 
@@ -69,19 +70,20 @@ Signed in, no household yet:  Log menu, First pet ──► "Start a household" 
 
 - Signed in: the app bar title is the current household's name, which opens Households (FR-018).
 - Menu, signed out: adds "Share with others". Menu, signed in: adds "Household" and "Account".
-- Signed in with no household yet, because they went back before it was created or creating it failed: the person keeps logging on the phone, the title stays "Log", and the menu adds "Start a household" and "Account" (user's decision, 2026-12-22).
+- Signed in with no household yet, because they went back before it was created or creating it failed: the person keeps logging on the phone, the title stays "Log", and the menu adds "Start a household", "Join a household" and "Account" (user's decisions, 2026-12-22 and, for joining, while building T026, 2026-12-29).
 - Pets, events and types are the current household's.
 - If the person's household can't be read when the app opens, or the next one can't be opened once they stop being a member of the current one, the message is 001's: "Your pets couldn't be loaded. Close the app and open it again."
 - When the person stops being a member of the current household: "You're no longer in <household name>", then the next household opens, or Households when there is none (edge cases).
 
 ## First pet (changes)
 
-- Under the form, next to "See archived pets": the sharing items Log's menu adds, as text buttons. Signed out, "Share with others"; signed in, "Household" and "Account", or "Start a household" and "Account" with no household yet (user's decision, 2026-12-22).
+- In a household, the app bar title is its name, which opens Households as on Log, and "Add your first pet" is a heading above the form. Signed out or in no household, the title stays "Add your first pet" (FR-018; user's decision while building T026, 2026-12-29).
+- Under the form, next to "See archived pets": the sharing items Log's menu adds, as text buttons. Signed out, "Share with others"; signed in, "Household" and "Account", or "Start a household", "Join a household" and "Account" with no household yet (user's decisions, 2026-12-22 and, for joining, 2026-12-29).
 
 ## Households
 
 - The person's households by name, the current one marked. Tapping one makes it current and opens Log.
-- "Join a household" (edge case: in one household already, join another).
+- "Join a household" (edge case: in one household already, join another) opens Scan, then Join in its place.
 - With none left: "You're not in a household. Start one or join one.", with "Start a household" and "Join a household" (edge case: left the only household).
 
 ## Household

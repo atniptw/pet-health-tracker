@@ -4,6 +4,7 @@ import '../../data/repositories.dart';
 import '../../domain/pet.dart';
 import '../app_scope.dart';
 import '../common/watched_view.dart';
+import '../household/household_title.dart';
 import '../household/sharing_screens.dart';
 import 'archived_pets_screen.dart';
 import 'pet_form.dart';
@@ -14,7 +15,8 @@ import 'pet_form.dart';
 ///
 /// While there are archived pets, "See archived pets" opens them. A failed
 /// read of them is reported to the app's error handler and leaves the link
-/// out until they are read. The sharing screens are offered next to it.
+/// out until they are read. The sharing screens are offered next to it. In a
+/// household, the title is its name, which opens the person's households.
 class FirstPetScreen extends StatefulWidget {
   const FirstPetScreen({super.key, required this.clock});
 
@@ -26,6 +28,8 @@ class FirstPetScreen extends StatefulWidget {
 }
 
 class _FirstPetScreenState extends State<FirstPetScreen> {
+  static const _addFirst = 'Add your first pet';
+
   PetRepository? _repository;
   late Stream<List<Pet>> _archived;
 
@@ -42,10 +46,12 @@ class _FirstPetScreenState extends State<FirstPetScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final household = AppScope.of(context).household;
     return Scaffold(
-      appBar: AppBar(title: const Text('Add your first pet')),
+      appBar: AppBar(title: household == null ? const Text(_addFirst) : HouseholdTitle(household)),
       body: Column(
         children: [
+          if (household != null) _heading(context),
           const Expanded(child: PetForm()),
           SafeArea(
             top: false,
@@ -62,6 +68,14 @@ class _FirstPetScreenState extends State<FirstPetScreen> {
       ),
     );
   }
+
+  Widget _heading(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+    child: Semantics(
+      header: true,
+      child: Text(_addFirst, style: Theme.of(context).textTheme.headlineSmall),
+    ),
+  );
 
   Widget _archivedPets() => WatchedView(
     stream: _archived,

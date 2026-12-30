@@ -10,6 +10,7 @@ import '../app_scope.dart';
 import '../common/centered_message.dart';
 import '../common/try_again_message.dart';
 import '../household/bring_records_form.dart';
+import 'scan_screen.dart';
 
 /// Joins a household with [code] and shows its log, first asking where the
 /// pets and events on the phone go, if there are any (FR-002).
@@ -20,6 +21,24 @@ class JoinScreen extends StatefulWidget {
   const JoinScreen({super.key, required this.code});
 
   final InviteCode code;
+
+  /// Opens Scan, then this screen in its place with the code scanned. A code
+  /// first seen once Scan is closing is ignored.
+  static void scan(BuildContext context) => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ScanScreen(
+          onScanned: (code) {
+            if (!(ModalRoute.isCurrentOf(context) ?? false)) return;
+            unawaited(
+              Navigator.of(context)
+                  .pushReplacement(MaterialPageRoute<void>(builder: (_) => JoinScreen(code: code))),
+            );
+          },
+        ),
+      ),
+    ),
+  );
 
   @override
   State<JoinScreen> createState() => _JoinScreenState();

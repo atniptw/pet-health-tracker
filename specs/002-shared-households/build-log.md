@@ -39,3 +39,4 @@ The rebuild is a test of how far the specs alone get (constitution III). Each ta
 | T024 | 2 | docs-sync 1, flutter-lifecycle 1 | 1 | 3 | chose what Scan says when the camera can't start | — |
 | T041 | 2 | clean-code 1, docs-sync 2 | 2 | 3 | chose what shows when a second move is held back: where the records are already going, then that household's Log; and that "Try again" finishes the first move if it fails | — |
 | T025 | 2 | comment-hygiene 1 | — | — | — | — |
+| T026 | 2 | docs-sync 1 | 2 | 3 | chose that a household with no pets shows its name as the title, opening Households, and that someone signed in with no household can also join one from Log's menu and "Add your first pet" | — |
